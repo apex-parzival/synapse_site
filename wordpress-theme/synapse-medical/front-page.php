@@ -69,9 +69,17 @@ $about    = smc_about_url();
 				$n = count( $exp );
 				foreach ( $exp as $i => $it ) :
 					?>
-					<li class="tile-card<?php echo esc_attr( smc_bento_class( $i, $n ) ); ?>" data-reveal<?php smc_item(); ?>>
-						<?php if ( 0 === $i ) : ?>
-							<div class="bg" aria-hidden="true"><img src="<?php echo esc_url( smc_img_url( 'home.expertise.image' ) ); ?>" alt="" loading="lazy"<?php smc_ei( 'home.expertise.image' ); ?>></div>
+					<?php
+					/* Each card can have its own photo. Older saved content had one photo for
+					   the first card only (home.expertise.image), so fall back to that. */
+					$photo = trim( (string) $it['photo'] );
+					if ( '' === $photo && 0 === $i ) {
+						$photo = (string) smc_get( 'home.expertise.image' );
+					}
+					?>
+					<li class="tile-card<?php echo esc_attr( smc_bento_class( $i, $n ) ); ?><?php echo '' !== $photo ? ' has-photo' : ''; ?>" data-reveal<?php smc_item(); ?>>
+						<?php if ( '' !== $photo || smc_can_edit() ) : ?>
+							<div class="bg<?php echo '' === $photo ? ' is-empty' : ''; ?>" aria-hidden="true"><img src="<?php echo esc_url( smc_img( $photo ) ); ?>" alt="" loading="lazy"<?php smc_fi( 'photo', $photo ); ?>></div>
 						<?php endif; ?>
 						<div class="tile-top"><span class="ico-tile"<?php smc_ficon( 'icon', $it['icon'] ); ?>><?php smc_icon( $it['icon'] ); ?></span><span class="num"><?php echo esc_html( smc_num( $i ) ); ?></span></div>
 						<h3<?php smc_f( 'text' ); ?>><?php echo smc_kses( $it['text'] ); // phpcs:ignore ?></h3>

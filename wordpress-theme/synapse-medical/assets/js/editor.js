@@ -220,6 +220,8 @@
 			img.src = url;
 			img.removeAttribute('srcset');
 			img.setAttribute('data-val', url);
+			var bg = img.closest('.bg'); /* a card's photo background that was empty */
+			if (bg) { bg.classList.remove('is-empty'); if (bg.parentElement) bg.parentElement.classList.add('has-photo'); }
 			markChanged(img);
 		});
 		frame.open();
@@ -284,7 +286,8 @@
 			var copy = src.cloneNode(true);
 			$$('.smc-ctrl', copy).forEach(function (c) { c.remove(); });
 			$$('.smc-imgbtn', copy).forEach(function (c) { c.remove(); });
-			$$('.bg', copy).forEach(function (c) { c.remove(); });
+			$$('.bg', copy).forEach(function (c) { c.classList.add('is-empty'); }); /* new cards start without a photo */
+			copy.classList.remove('has-photo');
 			$$('[data-field]', copy).forEach(function (f) { f.innerHTML = ''; });
 			$$('[data-field-img]', copy).forEach(function (im) { im.src = C.placeholder; im.setAttribute('data-val', ''); im.alt = ''; im.classList.remove('is-logo'); });
 			$$('.accepting', copy).forEach(function (a) { a.classList.add('smc-empty'); });
@@ -388,7 +391,7 @@
 			if (num) num.textContent = (i < 9 ? '0' : '') + (i + 1);
 		});
 		if (list.classList.contains('bento')) {
-			var n = all.length, bg = list.querySelector('.bg');
+			var n = all.length; /* each card keeps its own photo, so only the layout changes */
 			all.forEach(function (it, i) {
 				it.classList.toggle('tile-card--photo', i === 0);
 				it.classList.remove('tile-card--wide', 'tile-card--span2');
@@ -397,7 +400,6 @@
 					else if (n % 3 === 1) it.classList.add('tile-card--span2');
 				}
 			});
-			if (bg && all[0] && bg.parentNode !== all[0]) all[0].insertBefore(bg, all[0].firstChild);
 		}
 	}
 

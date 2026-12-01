@@ -42,20 +42,20 @@ function smc_schema() {
 		'home.expertise.title' => $text( 'Our <em>expertise</em>' ),
 		'home.expertise.image' => $image( 'img/hands-lg.jpg' ),
 		'home.expertise.items' => $list(
-			array( 'text' => 'text', 'icon' => 'icon' ),
+			array( 'text' => 'text', 'icon' => 'icon', 'photo' => 'image' ),
 			array(
-				array( 'text' => 'Treat a wide range of medical conditions', 'icon' => 'stethoscope' ),
-				array( 'text' => 'Coordinate care with other professionals', 'icon' => 'network' ),
-				array( 'text' => 'Comprehensive Patient Care including medical and emotional needs', 'icon' => 'heart-pulse' ),
-				array( 'text' => 'Build long term relationships with patients', 'icon' => 'hands' ),
-				array( 'text' => 'Provide information and techniques to help patients take control their health', 'icon' => 'bulb' ),
-				array( 'text' => 'Focus on preventing illness as well as treating it', 'icon' => 'shield' ),
+				array( 'text' => 'Treat a wide range of medical conditions', 'icon' => 'stethoscope', 'photo' => 'img/hands-lg.jpg' ),
+				array( 'text' => 'Coordinate care with other professionals', 'icon' => 'network', 'photo' => 'img/clinicians.jpg' ),
+				array( 'text' => 'Comprehensive Patient Care including medical and emotional needs', 'icon' => 'heart-pulse', 'photo' => 'img/corridor.jpg' ),
+				array( 'text' => 'Build long term relationships with patients', 'icon' => 'hands', 'photo' => 'img/doctor-desk.jpg' ),
+				array( 'text' => 'Provide information and techniques to help patients take control their health', 'icon' => 'bulb', 'photo' => 'img/laptop.jpg' ),
+				array( 'text' => 'Focus on preventing illness as well as treating it', 'icon' => 'shield', 'photo' => '' ),
 			)
 		),
 
 		/* Home: services */
 		'home.services.title'  => $text( 'Our <em>services</em>' ),
-		'home.services.image'  => $image( 'img/clinicians.jpg' ),
+		'home.services.image'  => $image( 'img/stethoscope.jpg' ),
 		'home.services.items'  => $list(
 			array( 'text' => 'text', 'icon' => 'icon' ),
 			array(
