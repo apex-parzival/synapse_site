@@ -88,6 +88,14 @@ it, and the button text).
 **For print** (posters or the front desk): open the home page on a computer, right-click
 the QR code → *Copy image* (or take a screenshot) and print it at about 3 × 3 cm or larger.
 
+## Photo credits
+
+Stock photos come from [Pexels](https://www.pexels.com/license/) (free for commercial use,
+no attribution required). Most are from the clinic's original website. The
+"Build long term relationships with patients" photo is
+[A Doctor Talking the Patient](https://www.pexels.com/photo/a-doctor-talking-the-patient-7579831/)
+by cottonbro studio. Team photos belong to the clinic.
+
 ## Moving content between copies (Appearance → Synapse content)
 
 Administrators can **Download export file** (a backup of everything that's been edited) or
