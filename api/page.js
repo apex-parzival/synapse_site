@@ -17,6 +17,7 @@ export async function GET(req) {
 		console.error(err);
 	}
 	const html = render(page, content.data, {
+		siteUrl: url.origin + '/',
 		editing: !!tok,
 		signedIn: !!tok,
 		editorConfig: tok

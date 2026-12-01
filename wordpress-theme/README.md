@@ -69,6 +69,22 @@ on **Saturday, December 5, 2026 ("National holiday")**. Delete the test entry wh
 **To preview another date,** add `?smc-now=2026-12-05T10:00` to any page address (any date and
 time, clinic time). Nothing is changed; it only shows what visitors would see then.
 
+## "Save our contact" QR code
+
+At the bottom of the **Connect with us** card there's a QR code. Scanning it with a phone
+camera offers to **add the clinic to contacts**, with the name, address, phone, fax, email
+and website. On phones (where you can't scan your own screen) an **Add to contacts**
+button saves the same contact card instead.
+
+The QR is made from the details on the page, so it updates by itself when staff change the
+phone, fax, email or address with **Edit page**. No outside QR service is involved. It's
+drawn by `assets/js/vendor/qrcode.js` (qrcode-generator 2.0.4, MIT licence,
+see `qrcode-LICENSE.txt`). Staff can edit the wording ("Save our contact", the line below
+it, and the button text).
+
+**For print** (posters or the front desk): open the home page on a computer, right-click
+the QR code → *Copy image* (or take a screenshot) and print it at about 3 × 3 cm or larger.
+
 ## Moving content between copies (Appearance → Synapse content)
 
 Administrators can **Download export file** (a backup of everything that's been edited) or

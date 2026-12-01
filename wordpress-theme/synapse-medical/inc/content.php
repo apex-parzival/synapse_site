@@ -138,6 +138,9 @@ function smc_schema() {
 		'contact.email_label'  => $text( 'Email:' ),
 		'contact.email'        => $text( 'support@synapsemedicalcentre.ca' ),
 		'contact.timings'      => $text( 'Timings:' ),
+		'contact.qr_title'     => $text( 'Save our contact' ),
+		'contact.qr_text'      => $text( 'Scan with your phone camera to add our name, address, phone, fax and email to your contacts.' ),
+		'contact.qr_button'    => $text( 'Add to contacts' ),
 		'contact.hours'        => $list(
 			array( 'day' => 'text', 'time' => 'text' ),
 			array(
@@ -397,6 +400,24 @@ function smc_tel() {
 function smc_email() {
 	$e = sanitize_email( smc_plain( 'contact.email' ) );
 	return is_email( $e ) ? $e : '';
+}
+
+/** The fax number as tel:+1… digits for the contact card, or ''. */
+function smc_fax_number() {
+	$digits = preg_replace( '/\D+/', '', smc_plain( 'contact.fax' ) );
+	if ( 10 === strlen( $digits ) ) {
+		$digits = '1' . $digits;
+	}
+	return strlen( $digits ) >= 10 ? '+' . $digits : '';
+}
+
+/** Opening hours on one line, for the contact card's note. */
+function smc_hours_line() {
+	$parts = array();
+	foreach ( smc_list( 'contact.hours' ) as $h ) {
+		$parts[] = smc_plain_str( $h['day'] ) . ' ' . smc_plain_str( $h['time'] );
+	}
+	return implode( '; ', $parts );
 }
 
 function smc_call_label() {

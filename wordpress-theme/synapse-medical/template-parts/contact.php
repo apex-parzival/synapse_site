@@ -33,6 +33,21 @@
 						<p class="next-closure" data-next-closure hidden></p>
 					</div>
 				</div>
+				<div class="c-qr" data-vcard
+					data-name="<?php echo esc_attr( smc_plain( 'contact.name' ) ); ?>"
+					data-address="<?php echo esc_attr( smc_plain( 'contact.address' ) ); ?>"
+					data-phone="<?php echo esc_attr( substr( smc_tel(), 4 ) ); ?>"
+					data-fax="<?php echo esc_attr( smc_fax_number() ); ?>"
+					data-email="<?php echo esc_attr( smc_email() ); ?>"
+					data-url="<?php echo esc_url( home_url( '/' ) ); ?>"
+					data-hours="<?php echo esc_attr( smc_hours_line() ); ?>">
+					<div class="c-qr__code" data-qr role="img" aria-label="<?php echo esc_attr( smc_plain( 'contact.qr_title' ) ); ?>"></div>
+					<div class="c-qr__body">
+						<p class="c-qr__title"<?php smc_e( 'contact.qr_title' ); ?>><?php smc_t( 'contact.qr_title' ); ?></p>
+						<p class="c-qr__text"<?php smc_e( 'contact.qr_text' ); ?>><?php smc_t( 'contact.qr_text' ); ?></p>
+						<a class="c-qr__btn" href="#" data-vcard-download download="synapse-medical-centre.vcf"><?php smc_icon( 'users' ); ?><span<?php smc_e( 'contact.qr_button' ); ?>><?php smc_t( 'contact.qr_button' ); ?></span></a>
+					</div>
+				</div>
 			</div>
 			<div class="map" data-reveal="clip" style="--d:150ms">
 				<iframe title="Google Map" src="<?php echo esc_url( smc_map_embed() ); ?>" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>

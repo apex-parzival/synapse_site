@@ -36,7 +36,8 @@ add_action(
 		$uri = get_template_directory_uri();
 		wp_enqueue_style( 'smc-fonts', smc_fonts_url(), array(), null );
 		wp_enqueue_style( 'smc', $uri . '/assets/css/styles.css', array(), SMC_VER );
-		wp_enqueue_script( 'smc', $uri . '/assets/js/main.js', array(), SMC_VER, array( 'strategy' => 'defer', 'in_footer' => false ) );
+		wp_enqueue_script( 'smc-qrcode', $uri . '/assets/js/vendor/qrcode.js', array(), '2.0.4', array( 'strategy' => 'defer', 'in_footer' => false ) );
+		wp_enqueue_script( 'smc', $uri . '/assets/js/main.js', array( 'smc-qrcode' ), SMC_VER, array( 'strategy' => 'defer', 'in_footer' => false ) );
 
 		/* The two designed pages don't use block content, so skip the block styles there. */
 		if ( smc_is_designed_page() ) {

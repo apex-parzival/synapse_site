@@ -148,6 +148,9 @@
 		/* ---------- Holiday hours: banner, next closure, full list ---------- */
 		try { initHolidays(); } catch (err) { if (window.console) console.warn('[holiday hours]', err && err.message, err && err.stack); }
 
+		/* ---------- "Save our contact": QR code + Add to contacts ---------- */
+		try { initVcard(); } catch (err) { if (window.console) console.warn('[contact card]', err && err.message); }
+
 		/* ---------- Neural "synapse" network in the hero ---------- */
 		$$('canvas.hero-net').forEach(initNet);
 	});
@@ -355,6 +358,82 @@
 			else if (e.target === dialog) close(); /* click on the dimmed background */
 		});
 		if (location.hash === '#holiday-hours') open();
+	}
+
+	/* ======================================================================
+	   "Save our contact"
+	   Builds a contact card (vCard 3.0) from the details printed on the page,
+	   draws it as a QR code (scan with a phone camera → "Add to contacts"),
+	   kept to name, address, phone, fax, email and website so the code stays easy to scan,
+	   and lets the "Add to contacts" button save the same card directly.
+	   Everything comes from the page, so it updates whenever staff edit the
+	   name, address, phone, fax, email or opening hours.
+	   ====================================================================== */
+	function vEsc(v) { return String(v || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1'); }
+
+	function buildVcard(el) {
+		var get = function (k) { return (el.getAttribute('data-' + k) || '').trim(); };
+		var name = get('name') || 'Synapse Medical Centre';
+		var address = get('address');
+		/* "14339, Macleod Trail SW, Calgary T2Y 1M7" → street / city / postal code */
+		var adr = ';;' + vEsc(address) + ';;;;';
+		var m = /^(.*),\s*([^,]+?)\s+([A-Za-z]\d[A-Za-z])\s?(\d[A-Za-z]\d)\s*$/.exec(address);
+		if (m) {
+			var street = m[1].replace(/^(\d+),\s*/, '$1 ');
+			var postal = (m[3] + ' ' + m[4]).toUpperCase();
+			var province = postal.charAt(0) === 'T' ? 'AB' : '';
+			adr = ';;' + vEsc(street) + ';' + vEsc(m[2]) + ';' + province + ';' + postal + ';Canada';
+		}
+		var lines = [
+			'BEGIN:VCARD',
+			'VERSION:3.0',
+			'N:' + vEsc(name) + ';;;;',
+			'FN:' + vEsc(name),
+			'ORG:' + vEsc(name),
+			'X-ABShowAs:COMPANY'
+		];
+		if (address) lines.push('ADR;TYPE=WORK:' + adr);
+		if (get('phone')) lines.push('TEL;TYPE=WORK,VOICE:' + get('phone'));
+		if (get('fax')) lines.push('TEL;TYPE=WORK,FAX:' + get('fax'));
+		if (get('email')) lines.push('EMAIL;TYPE=INTERNET,WORK:' + get('email'));
+		if (get('url')) lines.push('URL:' + get('url'));
+		lines.push('END:VCARD');
+		return lines.join('\r\n') + '\r\n';
+	}
+
+	function qrSvg(text) {
+		if (typeof window.qrcode !== 'function') return '';
+		window.qrcode.stringToBytes = window.qrcode.stringToBytesFuncs['UTF-8'];
+		var qr = window.qrcode(0, 'L'); /* smallest size that fits; screens and prints are clean */
+		qr.addData(text, 'Byte');
+		qr.make();
+		var n = qr.getModuleCount(), pad = 4, size = n + pad * 2, path = '';
+		for (var r = 0; r < n; r++) {
+			for (var c = 0; c < n; c++) {
+				if (qr.isDark(r, c)) path += 'M' + (c + pad) + ' ' + (r + pad) + 'h1v1h-1z';
+			}
+		}
+		return '<svg viewBox="0 0 ' + size + ' ' + size + '" shape-rendering="crispEdges" aria-hidden="true">' +
+			'<rect width="' + size + '" height="' + size + '" fill="#fff"/><path d="' + path + '" fill="#071a33"/></svg>';
+	}
+
+	function initVcard() {
+		document.querySelectorAll('[data-vcard]').forEach(function (el) {
+			var card = buildVcard(el);
+			var box = el.querySelector('[data-qr]');
+			var svg = qrSvg(card);
+			if (box && svg) box.innerHTML = svg;
+			else if (box) box.hidden = true;
+			var btn = el.querySelector('[data-vcard-download]');
+			if (btn) {
+				try {
+					btn.href = URL.createObjectURL(new Blob([card], { type: 'text/vcard;charset=utf-8' }));
+				} catch (e) {
+					btn.href = 'data:text/vcard;charset=utf-8,' + encodeURIComponent(card);
+				}
+			}
+			el.setAttribute('data-vcard-ready', '');
+		});
 	}
 
 	function parseHours(text) {
