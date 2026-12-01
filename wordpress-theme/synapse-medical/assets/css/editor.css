@@ -169,3 +169,8 @@
 	padding: 14px 20px; border-top: 1px solid var(--line);
 	background: var(--ink);
 }
+
+/* Remove photo (card backgrounds): above "Change photo", only when there is a photo */
+.smc-imgbtn--remove { bottom: 62px; }
+.smc-imgbtn--remove:hover { background: #ffe9e6; color: #b4321f; }
+.tile-card:not(.has-photo) > .smc-imgbtn--remove { display: none; }

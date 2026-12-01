@@ -208,6 +208,23 @@
 		b.innerHTML = svg('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>') + '<span>Change photo</span>';
 		b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); pickImage(img); });
 		host.appendChild(b);
+
+		/* card background photos can also be removed (the card then shows plain) */
+		if (img.parentElement.classList.contains('bg') && img.hasAttribute('data-field-img')) {
+			var r = d.createElement('button');
+			r.type = 'button';
+			r.className = 'smc-imgbtn smc-imgbtn--bottom smc-imgbtn--remove';
+			r.title = 'Remove photo';
+			r.innerHTML = svg('<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>') + '<span>Remove photo</span>';
+			r.addEventListener('click', function (e) {
+				e.preventDefault(); e.stopPropagation();
+				img.setAttribute('data-val', '');
+				img.parentElement.classList.add('is-empty');
+				host.classList.remove('has-photo');
+				markChanged(img);
+			});
+			host.appendChild(r);
+		}
 	}
 
 	function pickImage(img) {

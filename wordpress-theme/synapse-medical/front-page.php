@@ -7,6 +7,9 @@ $people   = smc_list( 'team.people' );
 $hours    = smc_list( 'contact.hours' );
 $services = smc_list( 'home.services.items' );
 $exp      = smc_list( 'home.expertise.items' );
+$exp_raw  = smc_get( 'home.expertise.items' );
+/* true when the saved cards already have their own photos (so an empty one means "no photo") */
+$exp_has_photo_field = is_array( $exp_raw ) && isset( $exp_raw[0] ) && is_array( $exp_raw[0] ) && array_key_exists( 'photo', $exp_raw[0] );
 $about    = smc_about_url();
 ?>
 <main id="content">
@@ -71,10 +74,11 @@ $about    = smc_about_url();
 				foreach ( $exp as $i => $it ) :
 					?>
 					<?php
-					/* Each card can have its own photo. Older saved content had one photo for
-					   the first card only (home.expertise.image), so fall back to that. */
+					/* Each card can have its own photo (empty = no photo). Content saved before
+					   cards had photos has no "photo" at all; there the first card falls back to
+					   the old single photo (home.expertise.image). */
 					$photo = trim( (string) $it['photo'] );
-					if ( '' === $photo && 0 === $i ) {
+					if ( '' === $photo && 0 === $i && empty( $exp_has_photo_field ) ) {
 						$photo = (string) smc_get( 'home.expertise.image' );
 					}
 					?>

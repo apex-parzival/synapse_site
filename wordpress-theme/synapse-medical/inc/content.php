@@ -47,7 +47,7 @@ function smc_schema() {
 				array( 'text' => 'Treat a wide range of medical conditions', 'icon' => 'stethoscope', 'photo' => 'img/hands-lg.jpg' ),
 				array( 'text' => 'Coordinate care with other professionals', 'icon' => 'network', 'photo' => 'img/clinicians.jpg' ),
 				array( 'text' => 'Comprehensive Patient Care including medical and emotional needs', 'icon' => 'heart-pulse', 'photo' => 'img/corridor.jpg' ),
-				array( 'text' => 'Build long term relationships with patients', 'icon' => 'hands', 'photo' => 'img/doctor-desk.jpg' ),
+				array( 'text' => 'Build long term relationships with patients', 'icon' => 'hands', 'photo' => '' ),
 				array( 'text' => 'Provide information and techniques to help patients take control their health', 'icon' => 'bulb', 'photo' => 'img/laptop.jpg' ),
 				array( 'text' => 'Focus on preventing illness as well as treating it', 'icon' => 'shield', 'photo' => '' ),
 			)
