@@ -15,6 +15,12 @@
 					<span class="ico-tile"><?php smc_icon( 'fax' ); ?></span>
 					<span<?php smc_e( 'contact.fax' ); ?>><?php smc_t( 'contact.fax' ); ?></span>
 				</p>
+				<?php if ( smc_email() || smc_can_edit() ) : ?>
+				<p class="c-row">
+					<span class="ico-tile"><?php smc_icon( 'mail' ); ?></span>
+					<span><span<?php smc_e( 'contact.email_label' ); ?>><?php smc_t( 'contact.email_label' ); ?></span>&nbsp;<a href="mailto:<?php echo esc_attr( smc_email() ); ?>"<?php smc_e( 'contact.email' ); ?>><?php smc_t( 'contact.email' ); ?></a></span>
+				</p>
+				<?php endif; ?>
 				<div class="c-row c-row--hours">
 					<span class="ico-tile"><?php smc_icon( 'clock' ); ?></span>
 					<div class="hours">

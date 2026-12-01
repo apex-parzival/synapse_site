@@ -954,3 +954,6 @@ body.admin-bar .header { top: 32px; }
 	.hol { grid-template-columns: 1fr; grid-template-areas: "when" "name" "hours"; }
 	.hol-hours { justify-self: start; margin-top: 6px; }
 }
+
+/* Long email addresses wrap on narrow screens */
+.c-row > span, .footer-contact span { min-width: 0; overflow-wrap: anywhere; }

@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Icons staff can choose from (ids of <symbol>s in template-parts/icons.php). */
 function smc_icon_names() {
-	return array( 'stethoscope', 'heart-pulse', 'heart', 'network', 'hands', 'bulb', 'shield', 'female', 'brain', 'leaf', 'clipboard', 'thermo', 'pulse', 'smile', 'users', 'pill', 'eye', 'calendar', 'plus', 'briefcase', 'desk', 'clock', 'building', 'phone', 'pin', 'spark' );
+	return array( 'stethoscope', 'heart-pulse', 'heart', 'network', 'hands', 'bulb', 'shield', 'female', 'brain', 'leaf', 'clipboard', 'thermo', 'pulse', 'smile', 'users', 'pill', 'eye', 'calendar', 'plus', 'briefcase', 'desk', 'clock', 'building', 'phone', 'mail', 'pin', 'spark' );
 }
 
 function smc_schema() {
@@ -135,6 +135,8 @@ function smc_schema() {
 		'contact.phone_label'  => $text( 'Call:' ),
 		'contact.phone'        => $text( '587-355-5492' ),
 		'contact.fax'          => $text( 'Fax: 855-564-1210' ),
+		'contact.email_label'  => $text( 'Email:' ),
+		'contact.email'        => $text( 'support@synapsemedicalcentre.ca' ),
 		'contact.timings'      => $text( 'Timings:' ),
 		'contact.hours'        => $list(
 			array( 'day' => 'text', 'time' => 'text' ),
@@ -389,6 +391,12 @@ function smc_tel() {
 		$digits = '1' . $digits;
 	}
 	return 'tel:+' . $digits;
+}
+
+/** The email address as plain text, or '' if it isn't a valid address. */
+function smc_email() {
+	$e = sanitize_email( smc_plain( 'contact.email' ) );
+	return is_email( $e ) ? $e : '';
 }
 
 function smc_call_label() {
