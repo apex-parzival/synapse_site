@@ -32,6 +32,10 @@ $people = smc_list( 'team.people' );
 					<span class="tile"><?php smc_icon( 'heart' ); ?></span>
 					<svg class="ecg icon" viewBox="0 0 120 40"><path d="M0 22h34l6-8 6 16 8-26 8 32 6-14h52"/></svg>
 				</div>
+				<a class="float float--addr" href="<?php echo esc_url( smc_map_link() ); ?>" target="_blank" rel="noopener">
+					<span class="tile"><?php smc_icon( 'pin' ); ?></span>
+					<span><?php smc_t( 'contact.address' ); ?></span>
+				</a>
 			</div>
 		</div>
 		<svg class="curve" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0 110V60C240 10 480 0 720 30s480 70 720 20v60Z"/></svg>
