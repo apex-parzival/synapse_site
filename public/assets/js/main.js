@@ -417,23 +417,27 @@
 			'<rect width="' + size + '" height="' + size + '" fill="#fff"/><path d="' + path + '" fill="#071a33"/></svg>';
 	}
 
+	/* One contact card for the whole page (the details live on the "Connect with us"
+	   block). Every QR code shows it, and every QR code / "Add to contacts" link saves
+	   it: on a phone that opens the phone's own "add contact" screen, on a computer it
+	   downloads the .vcf file (which opens in Contacts / Outlook). */
 	function initVcard() {
-		document.querySelectorAll('[data-vcard]').forEach(function (el) {
-			var card = buildVcard(el);
-			var box = el.querySelector('[data-qr]');
-			var svg = qrSvg(card);
-			if (box && svg) box.innerHTML = svg;
-			else if (box) box.hidden = true;
-			var btn = el.querySelector('[data-vcard-download]');
-			if (btn) {
-				try {
-					btn.href = URL.createObjectURL(new Blob([card], { type: 'text/vcard;charset=utf-8' }));
-				} catch (e) {
-					btn.href = 'data:text/vcard;charset=utf-8,' + encodeURIComponent(card);
-				}
-			}
-			el.setAttribute('data-vcard-ready', '');
+		var source = document.querySelector('[data-vcard]');
+		if (!source) return;
+		var card = buildVcard(source);
+		var svg = qrSvg(card);
+		document.querySelectorAll('[data-qr]').forEach(function (box) {
+			if (svg) box.innerHTML = svg;
+			else box.hidden = true;
 		});
+		var href;
+		try {
+			href = URL.createObjectURL(new Blob([card], { type: 'text/vcard;charset=utf-8' }));
+		} catch (e) {
+			href = 'data:text/vcard;charset=utf-8,' + encodeURIComponent(card);
+		}
+		document.querySelectorAll('[data-vcard-download]').forEach(function (a) { a.href = href; });
+		source.setAttribute('data-vcard-ready', '');
 	}
 
 	function parseHours(text) {

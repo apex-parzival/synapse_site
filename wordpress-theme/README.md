@@ -71,10 +71,13 @@ time, clinic time). Nothing is changed; it only shows what visitors would see th
 
 ## "Save our contact" QR code
 
-At the bottom of the **Connect with us** card there's a QR code. Scanning it with a phone
+There's a QR code in the Home page hero (where the heartbeat card used to be) and another at the
+bottom of the **Connect with us** card. **Tapping or clicking either one saves the contact.** Scanning it with a phone
 camera offers to **add the clinic to contacts**, with the name, address, phone, fax, email
-and website. On phones (where you can't scan your own screen) an **Add to contacts**
-button saves the same contact card instead.
+and website. On a phone, tapping opens the phone's own "add contact" screen with everything filled in (one
+more tap on *Save* / *Add*: phones always ask before saving). On a computer, clicking downloads
+the contact card (`.vcf`), which opens in Contacts or Outlook. On phones the contact-card QR is
+replaced by an **Add to contacts** button that does the same.
 
 The QR is made from the details on the page, so it updates by itself when staff change the
 phone, fax, email or address with **Edit page**. No outside QR service is involved. It's

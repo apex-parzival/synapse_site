@@ -44,10 +44,11 @@ $about    = smc_about_url();
 				<span class="orbit orbit-2" aria-hidden="true"></span>
 				<div class="arch" data-reveal="clip"><img src="<?php echo esc_url( smc_img_url( 'home.hero.image' ) ); ?>" alt="" fetchpriority="high"<?php smc_ei( 'home.hero.image' ); ?>></div>
 				<div class="float float--logo"><img src="<?php echo esc_url( smc_img_url( 'brand.logo' ) ); ?>" alt="<?php echo esc_attr( smc_plain( 'brand.name' ) ); ?>"></div>
-				<div class="float float--pulse" aria-hidden="true">
-					<span class="tile"><?php smc_icon( 'heart' ); ?></span>
-					<svg class="ecg icon" viewBox="0 0 120 40"><path d="M0 22h34l6-8 6 16 8-26 8 32 6-14h52"/></svg>
-				</div>
+				<a class="float float--qr" href="#contact" data-vcard-download download="synapse-medical-centre.vcf" aria-label="<?php echo esc_attr( smc_plain( 'contact.qr_title' ) ); ?>">
+					<span class="float--qr__code" data-qr></span>
+					<span class="float--qr__title"<?php smc_e( 'contact.qr_title' ); ?>><?php smc_t( 'contact.qr_title' ); ?></span>
+					<span class="float--qr__hint"<?php smc_e( 'contact.qr_hint' ); ?>><?php smc_t( 'contact.qr_hint' ); ?></span>
+				</a>
 				<a class="float float--addr" href="<?php echo esc_url( smc_map_link() ); ?>" target="_blank" rel="noopener">
 					<span class="tile"><?php smc_icon( 'pin' ); ?></span>
 					<span><?php smc_t( 'contact.address' ); ?></span>

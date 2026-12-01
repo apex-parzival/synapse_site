@@ -999,3 +999,27 @@ body.admin-bar .header { top: 32px; }
 	.c-qr__code, .c-qr__text { display: none; }
 	.c-qr__title { font-size: 1.15rem; margin-bottom: 10px; }
 }
+
+/* Hero: floating "Save our contact" QR card (where the heartbeat card was) */
+.float--qr {
+	right: -5%; top: 27%;
+	display: flex; flex-direction: column; align-items: center; gap: 2px;
+	width: 172px; padding: 12px 12px 12px;
+	border-radius: 22px;
+	text-align: center;
+	animation-delay: -3s;
+	transition: box-shadow .3s, transform .4s var(--ease);
+}
+.float--qr__code { display: block; width: 148px; height: 148px; margin-bottom: 8px; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: inset 0 0 0 1px rgba(13, 42, 82, .08); }
+.float--qr__code svg { display: block; width: 100%; height: 100%; }
+.float--qr__title { font-family: var(--f-display); font-size: 1.05rem; line-height: 1.15; color: var(--ink); }
+.float--qr__hint { font-size: .76rem; font-weight: 700; letter-spacing: .02em; color: #0f8f80; }
+.float--qr:hover { box-shadow: 0 0 0 3px var(--teal), var(--shadow-lg); }
+.c-qr__code { display: block; transition: transform .35s var(--ease), box-shadow .3s; }
+.c-qr__code:hover { transform: scale(1.03); box-shadow: 0 0 0 3px var(--teal), 0 10px 30px rgba(0, 0, 0, .25); }
+@media (max-width: 600px) {
+	.float--qr { right: -3%; top: 24%; width: 128px; padding: 9px; border-radius: 18px; }
+	.float--qr__code { width: 110px; height: 110px; margin-bottom: 6px; }
+	.float--qr__title { font-size: .9rem; }
+	.float--qr__hint { font-size: .68rem; }
+}

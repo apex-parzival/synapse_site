@@ -141,6 +141,7 @@ function smc_schema() {
 		'contact.qr_title'     => $text( 'Save our contact' ),
 		'contact.qr_text'      => $text( 'Scan with your phone camera to add our name, address, phone, fax and email to your contacts.' ),
 		'contact.qr_button'    => $text( 'Add to contacts' ),
+		'contact.qr_hint'      => $text( 'Tap or scan to save' ),
 		'contact.hours'        => $list(
 			array( 'day' => 'text', 'time' => 'text' ),
 			array(

@@ -41,7 +41,7 @@
 					data-email="<?php echo esc_attr( smc_email() ); ?>"
 					data-url="<?php echo esc_url( home_url( '/' ) ); ?>"
 					data-hours="<?php echo esc_attr( smc_hours_line() ); ?>">
-					<div class="c-qr__code" data-qr role="img" aria-label="<?php echo esc_attr( smc_plain( 'contact.qr_title' ) ); ?>"></div>
+					<a class="c-qr__code" href="#" data-qr data-vcard-download download="synapse-medical-centre.vcf" aria-label="<?php echo esc_attr( smc_plain( 'contact.qr_button' ) ); ?>"></a>
 					<div class="c-qr__body">
 						<p class="c-qr__title"<?php smc_e( 'contact.qr_title' ); ?>><?php smc_t( 'contact.qr_title' ); ?></p>
 						<p class="c-qr__text"<?php smc_e( 'contact.qr_text' ); ?>><?php smc_t( 'contact.qr_text' ); ?></p>
