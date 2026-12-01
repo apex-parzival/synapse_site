@@ -17,6 +17,6 @@ export async function POST(req) {
 		return json({ success: true, data: { url } });
 	} catch (err) {
 		console.error(err);
-		return json({ success: false, data: { message: err instanceof StorageError ? err.message : 'Could not upload the photo.' } }, 500);
+		return json({ success: false, data: { message: err instanceof StorageError ? err.message : 'Could not upload the photo: ' + (err && err.message ? err.message : String(err)) } }, 500);
 	}
 }

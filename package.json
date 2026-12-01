@@ -10,7 +10,6 @@
 		"dev": "node dev-server.mjs"
 	},
 	"dependencies": {
-		"@vercel/blob": "^1.1.1",
-		"sanitize-html": "^2.17.0"
+		"@vercel/blob": "^1.1.1"
 	}
 }

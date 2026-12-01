@@ -8,11 +8,11 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), { status
 const fail = (message, status) => json({ success: false, data: { message } }, status);
 
 export async function POST(req) {
-	let form;
-	try { form = await req.formData(); } catch { return fail('Bad request.', 400); }
-	if (!checkCsrf(req, String(form.get('nonce') || ''))) return fail('Your sign-in has expired. Please log in again.', 403);
-
 	try {
+		let form;
+		try { form = await req.formData(); } catch { return fail('Bad request.', 400); }
+		if (!checkCsrf(req, String(form.get('nonce') || ''))) return fail('Your sign-in has expired. Please log in again.', 403);
+
 		const action = form.get('action');
 		if (action === 'smc_undo') {
 			await undoLast();
@@ -30,6 +30,6 @@ export async function POST(req) {
 		return json({ success: true, data: { message: 'Saved' } });
 	} catch (err) {
 		console.error(err);
-		return fail(err instanceof StorageError ? err.message : 'Could not save. Please try again.', 500);
+		return fail(err instanceof StorageError ? err.message : 'Could not save: ' + (err && err.message ? err.message : String(err)), 500);
 	}
 }
