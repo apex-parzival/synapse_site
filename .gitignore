@@ -1,0 +1,7 @@
+node_modules/
+.data/
+.vercel/
+.env*
+*.log
+wordpress-theme/local-test/.env
+wordpress-theme/local-test/test-logins.txt

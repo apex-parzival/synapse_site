@@ -1,0 +1,11 @@
+/*
+Theme Name: Synapse Medical Centre
+Theme URI: https://synapsemedicalcentre.ca/
+Description: Custom theme for Synapse Medical Centre. Staff can edit every text, photo and list directly on the page after signing in through "Staff login".
+Version: 1.0.0
+Requires at least: 6.0
+Requires PHP: 7.4
+Text Domain: synapse-medical
+*/
+
+/* The design lives in assets/css/styles.css (enqueued in functions.php). */

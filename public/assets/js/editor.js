@@ -1,0 +1,416 @@
+/* Synapse Medical Centre: on-page editor for signed-in staff.
+   Click "Edit page", then click any text to type, any photo to replace it,
+   and use the small buttons on cards to add, remove or reorder them. */
+(function () {
+	'use strict';
+	var C = window.SMC_EDITOR;
+	if (!C) return;
+	var d = document, body = d.body;
+	var $$ = function (s, ctx) { return Array.prototype.slice.call((ctx || d).querySelectorAll(s)); };
+	var editing = false, changedKeys = {}, changedLists = {}, saving = false;
+
+	/* ---------- Toolbar ---------- */
+	var bar = d.createElement('div');
+	bar.className = 'smc-bar';
+	bar.setAttribute('role', 'toolbar');
+	bar.setAttribute('aria-label', 'Website editor');
+	bar.innerHTML =
+		'<div class="smc-bar-view">' +
+			'<span class="smc-bar-hi">Signed in as <strong></strong></span>' +
+			'<button type="button" class="smc-btn smc-btn--primary" data-act="edit">' + svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>') + 'Edit page</button>' +
+			(C.canUndo ? '<button type="button" class="smc-btn" data-act="undo" title="Go back to how the site was before the last save">' + svg('<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/>') + 'Undo last save</button>' : '') +
+		'</div>' +
+		'<div class="smc-bar-edit">' +
+			'<span class="smc-bar-hint">Click any text to change it. Click a photo to replace it.</span>' +
+			'<span class="smc-status" aria-live="polite"></span>' +
+			'<button type="button" class="smc-btn" data-act="cancel">Cancel</button>' +
+			'<button type="button" class="smc-btn smc-btn--primary" data-act="save">' + svg('<path d="M20 6 9 17l-5-5"/>') + 'Save changes</button>' +
+		'</div>';
+	bar.querySelector('.smc-bar-hi strong').textContent = C.user || '';
+	body.appendChild(bar);
+	var statusEl = bar.querySelector('.smc-status');
+
+	function svg(inner) {
+		return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
+	}
+	function setStatus(t, kind) {
+		statusEl.textContent = t || '';
+		statusEl.className = 'smc-status' + (kind ? ' is-' + kind : '');
+	}
+
+	bar.addEventListener('click', function (e) {
+		var b = e.target.closest('[data-act]');
+		if (!b) return;
+		var act = b.getAttribute('data-act');
+		if (act === 'edit') enter();
+		else if (act === 'cancel') cancel();
+		else if (act === 'save') save();
+		else if (act === 'undo') undo(b);
+	});
+
+	/* ---------- Enter / leave edit mode ---------- */
+	function enter() {
+		if (editing) return;
+		editing = true;
+		body.classList.add('smc-editing');
+		/* show everything that's waiting for its scroll animation */
+		$$('[data-reveal]').forEach(function (el) { el.classList.add('is-in'); el.removeAttribute('data-reveal'); });
+		$$('.hero').forEach(function (h) { h.classList.add('is-ready'); });
+
+		$$('[data-edit], [data-field]').forEach(makeEditable);
+		$$('[data-edit-img], [data-field-img]').forEach(addImageButton);
+		$$('[data-field-icon]').forEach(function (el) {
+			el.classList.add('smc-icon-edit');
+			el.setAttribute('title', 'Change icon');
+		});
+		$$('[data-edit-list]').forEach(setupList);
+		setStatus('');
+	}
+
+	function cancel() {
+		if (Object.keys(changedKeys).length || Object.keys(changedLists).length) {
+			askInline('Discard your changes?', 'Discard', function () { changedKeys = {}; changedLists = {}; window.location.reload(); });
+		} else {
+			window.location.reload();
+		}
+	}
+
+	/* Small confirm inside the toolbar (no browser pop-ups). */
+	function askInline(question, yesLabel, onYes) {
+		var box = d.createElement('div');
+		box.className = 'smc-ask';
+		box.innerHTML = '<span></span><button type="button" class="smc-btn smc-btn--danger">' + yesLabel + '</button><button type="button" class="smc-btn">Keep editing</button>';
+		box.querySelector('span').textContent = question;
+		var btns = box.querySelectorAll('button');
+		btns[0].addEventListener('click', onYes);
+		btns[1].addEventListener('click', function () { box.remove(); });
+		bar.appendChild(box);
+	}
+
+	function makeEditable(el) {
+		el.setAttribute('contenteditable', 'true');
+		el.setAttribute('spellcheck', 'true');
+		if (!el.getAttribute('data-ph')) el.setAttribute('data-ph', 'Type here…');
+	}
+
+	/* ---------- Text editing ---------- */
+	d.addEventListener('input', function (e) {
+		if (!editing) return;
+		var el = e.target.closest && e.target.closest('[data-edit], [data-field]');
+		if (!el) return;
+		markChanged(el);
+		var key = el.getAttribute('data-edit');
+		if (key) {
+			/* keep every copy of the same text on the page in step */
+			$$('[data-edit="' + key + '"]').forEach(function (o) { if (o !== el) o.innerHTML = el.innerHTML; });
+		}
+		var accepting = el.closest('.accepting');
+		if (accepting) accepting.classList.toggle('smc-empty', !el.textContent.trim());
+	});
+
+	d.addEventListener('keydown', function (e) {
+		if (!editing) return;
+		var el = e.target.closest && e.target.closest('[contenteditable="true"]');
+		if (!el) return;
+		if (e.key === 'Enter') {
+			e.preventDefault();
+			d.execCommand('insertLineBreak');
+		} else if (e.key === 'Escape') {
+			el.blur();
+		}
+	});
+
+	d.addEventListener('paste', function (e) {
+		if (!editing) return;
+		var el = e.target.closest && e.target.closest('[contenteditable="true"]');
+		if (!el) return;
+		e.preventDefault();
+		var text = (e.clipboardData || window.clipboardData).getData('text/plain') || '';
+		d.execCommand('insertText', false, text.replace(/\r?\n+/g, ' '));
+	});
+
+	/* Links and buttons on the page shouldn't navigate while editing. */
+	d.addEventListener('click', function (e) {
+		if (!editing) return;
+		if (e.target.closest('.smc-bar, .smc-ctrl, .smc-add, .smc-imgbtn, .smc-icon-pop')) return;
+		var icon = e.target.closest('[data-field-icon]');
+		if (icon) { e.preventDefault(); openIconPicker(icon); return; }
+		if (e.target.closest('a, button')) e.preventDefault();
+	}, true);
+
+	function markChanged(el) {
+		var key = el.getAttribute('data-edit') || el.getAttribute('data-edit-img');
+		if (key) {
+			changedKeys[key] = true;
+		} else {
+			var list = el.closest('[data-edit-list]');
+			if (list) changedLists[list.getAttribute('data-edit-list')] = true;
+		}
+		setStatus('Unsaved changes', 'warn');
+	}
+
+	/* ---------- Images ---------- */
+	function addImageButton(img) {
+		var host = img.parentElement, extra = '';
+		/* a background photo sits behind the card's content: put the button on the card */
+		if (host.classList.contains('bg')) { host = host.parentElement; extra = ' smc-imgbtn--bottom'; }
+		if (host.classList.contains('arch')) extra = ' smc-imgbtn--bottom'; /* the arch's round top would clip it */
+		if (host.getBoundingClientRect().width < 140) extra += ' smc-imgbtn--mini';
+		if (getComputedStyle(host).position === 'static') host.classList.add('smc-img-host');
+		if (host.querySelector(':scope > .smc-imgbtn')) return;
+		var b = d.createElement('button');
+		b.type = 'button';
+		b.className = 'smc-imgbtn' + extra;
+		b.title = 'Change photo';
+		b.innerHTML = svg('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>') + '<span>Change photo</span>';
+		b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); pickImage(img); });
+		host.appendChild(b);
+	}
+
+	function pickImage(img) {
+		if (!window.wp || !wp.media) { setStatus('The photo library could not be opened. Reload the page and try again.', 'err'); return; }
+		var frame = wp.media({ title: 'Choose a photo', library: { type: 'image' }, multiple: false, button: { text: 'Use this photo' } });
+		frame.on('select', function () {
+			var a = frame.state().get('selection').first().toJSON();
+			var s = a.sizes || {};
+			var url = (s.large || s['1536x1536'] || s.full || a).url;
+			img.src = url;
+			img.removeAttribute('srcset');
+			img.setAttribute('data-val', url);
+			markChanged(img);
+		});
+		frame.open();
+	}
+
+	/* ---------- Icons ---------- */
+	var pop = null;
+	function openIconPicker(tile) {
+		closeIconPicker();
+		pop = d.createElement('div');
+		pop.className = 'smc-icon-pop';
+		pop.setAttribute('role', 'dialog');
+		pop.setAttribute('aria-label', 'Choose an icon');
+		C.icons.forEach(function (name) {
+			var b = d.createElement('button');
+			b.type = 'button';
+			b.title = name;
+			b.innerHTML = '<svg class="icon"><use href="#i-' + name + '"/></svg>';
+			if (tile.getAttribute('data-icon') === name) b.classList.add('is-on');
+			b.addEventListener('click', function (e) {
+				e.preventDefault(); e.stopPropagation();
+				tile.setAttribute('data-icon', name);
+				var use = tile.querySelector('use');
+				if (use) use.setAttribute('href', '#i-' + name);
+				markChanged(tile);
+				closeIconPicker();
+			});
+			pop.appendChild(b);
+		});
+		body.appendChild(pop);
+		var r = tile.getBoundingClientRect();
+		var left = Math.min(window.innerWidth - pop.offsetWidth - 12, Math.max(12, r.left));
+		var top = r.bottom + 8;
+		if (top + pop.offsetHeight > window.innerHeight - 12) top = Math.max(12, r.top - pop.offsetHeight - 8);
+		pop.style.left = left + 'px';
+		pop.style.top = top + 'px';
+	}
+	function closeIconPicker() { if (pop) { pop.remove(); pop = null; } }
+	d.addEventListener('mousedown', function (e) { if (pop && !e.target.closest('.smc-icon-pop')) closeIconPicker(); });
+	window.addEventListener('scroll', closeIconPicker, { passive: true });
+
+	/* ---------- Lists (cards you can add, remove and reorder) ---------- */
+	function items(list) { return $$(':scope > [data-item]', list); }
+
+	function setupList(list) {
+		items(list).forEach(addItemControls);
+		var hasSoon = !!list.querySelector('[data-field-flag="soon"]');
+		list.appendChild(makeAddButton(list, hasSoon ? 'Add team member' : 'Add', false));
+		if (hasSoon) list.appendChild(makeAddButton(list, 'Add coming-soon doctor', true));
+	}
+
+	function makeAddButton(list, label, soon) {
+		var add = d.createElement('button');
+		add.type = 'button';
+		add.className = 'smc-add' + (soon ? ' smc-add--soon' : '');
+		add.innerHTML = svg(soon ? '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>' : '<path d="M12 5v14M5 12h14"/>') + '<span>' + label + '</span>';
+		add.addEventListener('click', function (e) {
+			e.preventDefault();
+			var all = items(list);
+			var src = all[all.length - 1];
+			if (!src) return;
+			var copy = src.cloneNode(true);
+			$$('.smc-ctrl', copy).forEach(function (c) { c.remove(); });
+			$$('.smc-imgbtn', copy).forEach(function (c) { c.remove(); });
+			$$('.bg', copy).forEach(function (c) { c.remove(); });
+			$$('[data-field]', copy).forEach(function (f) { f.innerHTML = ''; });
+			$$('[data-field-img]', copy).forEach(function (im) { im.src = C.placeholder; im.setAttribute('data-val', ''); im.alt = ''; im.classList.remove('is-logo'); });
+			$$('.accepting', copy).forEach(function (a) { a.classList.add('smc-empty'); });
+			/* new cards go before the Add buttons */
+			list.insertBefore(copy, list.querySelector(':scope > .smc-add'));
+			addItemControls(copy);
+			$$('[data-field-img]', copy).forEach(addImageButton);
+			setSoon(copy, soon);
+			relayout(list);
+			changedLists[list.getAttribute('data-edit-list')] = true;
+			setStatus('Unsaved changes', 'warn');
+			var first = copy.querySelector('[data-field]');
+			if (first) { first.focus(); copy.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+		});
+		return add;
+	}
+
+	/* "Coming soon" on a team card: shows the name, role and a "Profile coming soon"
+	   label, hides the bio, and uses the clinic logo until a photo is added. */
+	function setSoon(item, on) {
+		var flag = item.querySelector('[data-field-flag="soon"]');
+		if (!flag) return;
+		flag.setAttribute('data-flag', on ? '1' : '');
+		item.classList.toggle('person--soon', on);
+		var img = item.querySelector('[data-field-img]');
+		if (img && !img.getAttribute('data-val')) {
+			img.src = on ? C.logo : C.placeholder;
+			img.classList.toggle('is-logo', on);
+		}
+		var t = item.querySelector('[data-do="soon"]');
+		if (t) { t.classList.toggle('is-on', on); t.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+	}
+
+	function addItemControls(item) {
+		if (item.querySelector(':scope > .smc-ctrl')) return;
+		var c = d.createElement('div');
+		c.className = 'smc-ctrl';
+		c.innerHTML =
+			'<button type="button" data-do="up" title="Move earlier">' + svg('<path d="m18 15-6-6-6 6"/>') + '</button>' +
+			'<button type="button" data-do="down" title="Move later">' + svg('<path d="m6 9 6 6 6-6"/>') + '</button>' +
+			(item.querySelector('[data-field-flag="soon"]') ? '<button type="button" data-do="soon" class="smc-soon-toggle" title="Show as &quot;coming soon&quot;" aria-pressed="false">' + svg('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>') + '<span>Coming soon</span></button>' : '') +
+			'<button type="button" data-do="del" title="Remove" class="is-del">' + svg('<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>') + '</button>';
+		c.addEventListener('click', function (e) {
+			var b = e.target.closest('button');
+			if (!b) return;
+			e.preventDefault(); e.stopPropagation();
+			var list = item.parentNode, act = b.getAttribute('data-do');
+			if (act === 'soon') setSoon(item, !item.classList.contains('person--soon'));
+			else if (act === 'up' && item.previousElementSibling) list.insertBefore(item, item.previousElementSibling);
+			else if (act === 'down' && item.nextElementSibling && item.nextElementSibling.hasAttribute('data-item')) list.insertBefore(item.nextElementSibling, item);
+			else if (act === 'del') {
+				if (items(list).length <= 1) { setStatus('At least one item is needed here.', 'err'); return; }
+				if (!item.classList.contains('smc-confirm-del')) {
+					item.classList.add('smc-confirm-del');
+					b.title = 'Click again to remove';
+					setStatus('Click the bin again to remove it.', 'warn');
+					setTimeout(function () { item.classList.remove('smc-confirm-del'); }, 3000);
+					return;
+				}
+				item.remove();
+			}
+			relayout(list);
+			changedLists[list.getAttribute('data-edit-list')] = true;
+			setStatus('Unsaved changes', 'warn');
+		});
+		item.appendChild(c);
+		var f = item.querySelector('[data-field-flag="soon"]');
+		if (f) setSoon(item, f.getAttribute('data-flag') === '1');
+	}
+
+	/* Recompute card numbers and the expertise grid layout after changes. */
+	function relayout(list) {
+		var all = items(list);
+		all.forEach(function (it, i) {
+			var num = it.querySelector('.num');
+			if (num) num.textContent = (i < 9 ? '0' : '') + (i + 1);
+		});
+		if (list.classList.contains('bento')) {
+			var n = all.length, bg = list.querySelector('.bg');
+			all.forEach(function (it, i) {
+				it.classList.toggle('tile-card--photo', i === 0);
+				it.classList.remove('tile-card--wide', 'tile-card--span2');
+				if (i === n - 1 && n > 1) {
+					if (n % 3 === 0) it.classList.add('tile-card--wide');
+					else if (n % 3 === 1) it.classList.add('tile-card--span2');
+				}
+			});
+			if (bg && all[0] && bg.parentNode !== all[0]) all[0].insertBefore(bg, all[0].firstChild);
+		}
+	}
+
+	/* ---------- Save ---------- */
+	function cleanHTML(el) {
+		var c = el.cloneNode(true);
+		$$('.smc-ctrl, .smc-imgbtn', c).forEach(function (x) { x.remove(); });
+		return c.innerHTML.replace(/<br\s*\/?>\s*$/i, '').trim();
+	}
+
+	function collect() {
+		var out = {};
+		Object.keys(changedKeys).forEach(function (key) {
+			var el = d.querySelector('[data-edit="' + key + '"]');
+			if (el) { out[key] = cleanHTML(el); return; }
+			var img = d.querySelector('[data-edit-img="' + key + '"]');
+			if (img) out[key] = img.getAttribute('data-val') || '';
+		});
+		Object.keys(changedLists).forEach(function (key) {
+			var list = d.querySelector('[data-edit-list="' + key + '"]');
+			if (!list) return;
+			out[key] = items(list).map(function (it) {
+				var row = {};
+				$$('[data-field]', it).forEach(function (f) { row[f.getAttribute('data-field')] = cleanHTML(f); });
+				$$('[data-field-img]', it).forEach(function (f) { row[f.getAttribute('data-field-img')] = f.getAttribute('data-val') || ''; });
+				$$('[data-field-icon]', it).forEach(function (f) { row[f.getAttribute('data-field-icon')] = f.getAttribute('data-icon') || ''; });
+				$$('[data-field-flag]', it).forEach(function (f) { row[f.getAttribute('data-field-flag')] = f.getAttribute('data-flag') || ''; });
+				return row;
+			});
+		});
+		return out;
+	}
+
+	function post(action, extra) {
+		var fd = new FormData();
+		fd.append('action', action);
+		fd.append('nonce', C.nonce);
+		if (extra) Object.keys(extra).forEach(function (k) { fd.append(k, extra[k]); });
+		return fetch(C.ajax, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) {
+			return r.json().catch(function () { return { success: false, data: { message: 'Unexpected reply from the server (' + r.status + ').' } }; });
+		});
+	}
+
+	function save() {
+		if (saving) return;
+		var payload = collect();
+		if (!Object.keys(payload).length) { setStatus('Nothing has changed yet.', ''); return; }
+		saving = true;
+		bar.classList.add('is-busy');
+		setStatus('Saving…', '');
+		post('smc_save', { payload: JSON.stringify(payload) }).then(function (res) {
+			saving = false;
+			bar.classList.remove('is-busy');
+			if (res && res.success) {
+				changedKeys = {}; changedLists = {};
+				setStatus('Saved ✓', 'ok');
+				setTimeout(function () { window.location.reload(); }, 700);
+			} else {
+				setStatus((res && res.data && res.data.message) || 'Could not save. Please try again.', 'err');
+			}
+		}).catch(function () {
+			saving = false;
+			bar.classList.remove('is-busy');
+			setStatus('Could not reach the website. Check your connection and try again.', 'err');
+		});
+	}
+
+	function undo(btn) {
+		askInline('Go back to the version before the last save?', 'Undo last save', function () {
+			btn.disabled = true;
+			post('smc_undo').then(function (res) {
+				if (res && res.success) window.location.reload();
+				else { btn.disabled = false; setStatus((res && res.data && res.data.message) || 'Could not undo.', 'err'); }
+			});
+		});
+	}
+
+	window.addEventListener('beforeunload', function (e) {
+		if (editing && !saving && (Object.keys(changedKeys).length || Object.keys(changedLists).length)) {
+			e.preventDefault();
+			e.returnValue = '';
+		}
+	});
+})();

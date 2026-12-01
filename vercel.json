@@ -1,0 +1,55 @@
+{
+	"$schema": "https://openapi.vercel.sh/vercel.json",
+	"framework": null,
+	"outputDirectory": "public",
+	"rewrites": [
+		{
+			"source": "/",
+			"destination": "/api/page?p=home"
+		},
+		{
+			"source": "/about-us",
+			"destination": "/api/page?p=about"
+		},
+		{
+			"source": "/about-us/",
+			"destination": "/api/page?p=about"
+		},
+		{
+			"source": "/home-page/about-us",
+			"destination": "/api/page?p=about"
+		},
+		{
+			"source": "/home-page/about-us/",
+			"destination": "/api/page?p=about"
+		},
+		{
+			"source": "/staff-login",
+			"destination": "/api/staff-login"
+		},
+		{
+			"source": "/logout",
+			"destination": "/api/logout"
+		}
+	],
+	"headers": [
+		{
+			"source": "/(.*)",
+			"headers": [
+				{
+					"key": "X-Robots-Tag",
+					"value": "noindex, nofollow"
+				}
+			]
+		},
+		{
+			"source": "/assets/(.*)",
+			"headers": [
+				{
+					"key": "Cache-Control",
+					"value": "public, max-age=3600"
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,80 @@
+# Synapse Medical Centre: WordPress theme with Staff login
+
+`synapse-medical.zip` is the whole redesigned website packaged as a WordPress theme. It adds:
+
+- A **Staff login** tab in the menu, next to *About us*. It opens a sign-in page styled
+  like the site.
+- **Editing on the page itself.** After signing in, staff see a bar at the bottom of the
+  screen with an **Edit page** button. In edit mode they can:
+  - click any text and type to change it (Ctrl+B for bold, Ctrl+I for italic)
+  - click **Change photo** on any picture to upload or choose a new one
+  - use **Add**, ▲ ▼ and 🗑 on the expertise cards, services, team members and opening
+    hours (click the bin twice to remove)
+  - click any icon to choose a different one
+  - add a doctor whose profile isn't ready yet with **Add coming-soon doctor**, or switch
+    any team card to **Coming soon** with the clock button on the card. Coming-soon cards
+    show the name, role and a "Profile coming soon" label (the bio is hidden), and the clinic
+    logo until a photo is added. When the profile is ready, switch **Coming soon** off, then
+    add the photo and bio.
+  - press **Save changes**. **Undo last save** goes back one step (the last 15 saves are kept).
+- **A "Clinic Staff" role** that can only edit the website content. Staff never see
+  the WordPress dashboard; if they try to open it, they're sent back to the site.
+
+Every original sentence, name and number is pre-loaded word for word. Nothing changes
+until someone edits it.
+
+## Install on the live site (about 15 minutes)
+
+1. **Back up first:** GoDaddy dashboard → your WordPress site → **Backups** → back up now.
+2. **Upload the theme:** WordPress admin → **Appearance → Themes → Add New Theme →
+   Upload Theme** → choose `synapse-medical.zip` → **Install Now** → **Activate**.
+3. **Check the pages:** the *Home* page is used as the front page (Settings → Reading,
+   which is already set on the live site). The page with the slug `about-us` automatically
+   uses the new About design. Any other pages keep working with the site's header and footer.
+4. **Create the one staff account:** **Users → Add New User**
+   - Username: for example `staff`
+   - Email: a clinic email address (used for "Lost your password?")
+   - Password: choose a strong one
+   - **Role: Clinic Staff**
+   - Click **Add New User**.
+5. Open the site in a private window, click **Staff login**, sign in with that account, and
+   try **Edit page**.
+
+The old block content of the Home and About pages stays saved in WordPress but is no longer
+shown. The theme displays the content managed through *Edit page* instead. To go back to the
+old look, re-activate the previous theme under Appearance → Themes.
+
+## Moving content between copies (Appearance → Synapse content)
+
+Administrators can **Download export file** (a backup of everything that's been edited) or
+**Import** an export file. Use Import after the client approves the Vercel review copy: on the
+Vercel site, sign in and click **Export content**, then import that file here. Text, lists and
+coming-soon doctors carry over, and photos the client uploaded are copied into the Media Library.
+
+## Good to know
+
+- **Caching:** GoDaddy caches pages for visitors. Signed-in staff always see the latest
+  version. If visitors still see the old text a few minutes after saving, an administrator
+  can use **Flush Cache** in the WordPress toolbar.
+- **Administrators** can use *Edit page* too, and keep normal access to wp-admin.
+- **Opening hours:** today's row is highlighted automatically (Calgary time), with a green
+  "open now" dot. It reads the day names and times from the text, so write hours like
+  `Monday to Friday:` / `8:30 AM to 6:30 PM`.
+- Changing the phone number or address also updates the call buttons, the map and the
+  Google Maps links.
+
+## Try it locally first (optional)
+
+`local-test/` runs a private copy of WordPress with this theme on your PC (needs Docker Desktop):
+
+```
+cd local-test
+docker compose up -d
+```
+
+Then open http://localhost:8080. The test logins are in `local-test/test-logins.txt`.
+They only work on this local copy, not on the live site.
+To stop it: `docker compose down`. To delete the test site completely: `docker compose down -v`.
+
+Edits to the files in `synapse-medical/` show up immediately on the local copy. After
+changing them, rebuild the zip with `python make-zip.py`.
