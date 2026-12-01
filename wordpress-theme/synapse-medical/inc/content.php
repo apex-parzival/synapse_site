@@ -144,6 +144,42 @@ function smc_schema() {
 			)
 		),
 
+		/* Holiday hours: closures and reduced hours (banner, next closure, footer list) */
+		'holidays.title'       => $text( 'Holiday hours' ),
+		'holidays.items'       => $list(
+			array( 'name' => 'text', 'start' => 'date', 'end' => 'date', 'hours' => 'text', 'confirmed' => 'flag' ),
+			array(
+				array( 'name' => 'New Year’s Day', 'start' => '2026-01-01', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
+				array( 'name' => 'Alberta Family Day', 'start' => '2026-02-16', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
+				array( 'name' => 'Good Friday', 'start' => '2026-04-03', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
+				array( 'name' => 'Victoria Day', 'start' => '2026-05-18', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
+				array( 'name' => 'Canada Day', 'start' => '2026-07-01', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
+				array( 'name' => 'Labour Day', 'start' => '2026-09-07', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
+				array( 'name' => 'Thanksgiving Day', 'start' => '2026-10-12', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
+				array( 'name' => 'Remembrance Day', 'start' => '2026-11-11', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
+				array( 'name' => 'National holiday', 'start' => '2026-12-05', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
+				array( 'name' => 'Christmas Day', 'start' => '2026-12-25', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
+				array( 'name' => 'New Year’s Day', 'start' => '2027-01-01', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
+				array( 'name' => 'Alberta Family Day', 'start' => '2027-02-15', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
+				array( 'name' => 'Good Friday', 'start' => '2027-03-26', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
+				array( 'name' => 'Victoria Day', 'start' => '2027-05-24', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
+				array( 'name' => 'Canada Day', 'start' => '2027-07-01', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
+				array( 'name' => 'Labour Day', 'start' => '2027-09-06', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
+				array( 'name' => 'Thanksgiving Day', 'start' => '2027-10-11', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
+				array( 'name' => 'Remembrance Day', 'start' => '2027-11-11', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
+				array( 'name' => 'Christmas Day', 'start' => '2027-12-25', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
+				array( 'name' => 'New Year’s Day', 'start' => '2028-01-01', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
+				array( 'name' => 'Alberta Family Day', 'start' => '2028-02-21', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
+				array( 'name' => 'Good Friday', 'start' => '2028-04-14', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
+				array( 'name' => 'Victoria Day', 'start' => '2028-05-22', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
+				array( 'name' => 'Canada Day', 'start' => '2028-07-01', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
+				array( 'name' => 'Labour Day', 'start' => '2028-09-04', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
+				array( 'name' => 'Thanksgiving Day', 'start' => '2028-10-09', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
+				array( 'name' => 'Remembrance Day', 'start' => '2028-11-11', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
+				array( 'name' => 'Christmas Day', 'start' => '2028-12-25', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
+			)
+		),
+
 		/* Footer */
 		'footer.menu'          => $text( 'Menu' ),
 		'footer.connect'       => $text( 'Connect with us' ),
@@ -300,6 +336,36 @@ function smc_people_with_photos() {
 			}
 		)
 	);
+}
+
+/** A date shown to visitors; in edit mode it becomes a date picker. */
+function smc_fdate( $field, $raw ) {
+	if ( smc_can_edit() ) {
+		echo ' data-field-date="' . esc_attr( $field ) . '" data-val="' . esc_attr( $raw ) . '"';
+	}
+}
+
+/** "Saturday, December 5" (optionally with the year) for a YYYY-MM-DD date. */
+function smc_fmt_date( $ymd, $with_year = false ) {
+	$d = DateTime::createFromFormat( '!Y-m-d', (string) $ymd );
+	return $d ? $d->format( $with_year ? 'l, F j, Y' : 'l, F j' ) : '';
+}
+
+/** Holiday closures sorted by date. Visitors only get confirmed ones. */
+function smc_holidays( $include_unconfirmed = false ) {
+	$items = array_filter(
+		smc_list( 'holidays.items' ),
+		function ( $h ) use ( $include_unconfirmed ) {
+			return '' !== $h['start'] && ( $include_unconfirmed || '1' === $h['confirmed'] );
+		}
+	);
+	usort(
+		$items,
+		function ( $a, $b ) {
+			return strcmp( $a['start'], $b['start'] );
+		}
+	);
+	return array_values( $items );
 }
 
 function smc_item() {

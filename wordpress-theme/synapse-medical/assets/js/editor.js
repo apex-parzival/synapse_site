@@ -23,6 +23,7 @@
 		'<div class="smc-bar-edit">' +
 			'<span class="smc-bar-hint">Click any text to change it. Click a photo to replace it.</span>' +
 			'<span class="smc-status" aria-live="polite"></span>' +
+			(d.getElementById('holiday-hours') ? '<button type="button" class="smc-btn" data-act="holidays" title="Edit closures and holiday hours">' + svg('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>') + 'Holiday hours</button>' : '') +
 			'<button type="button" class="smc-btn" data-act="cancel">Cancel</button>' +
 			'<button type="button" class="smc-btn smc-btn--primary" data-act="save">' + svg('<path d="M20 6 9 17l-5-5"/>') + 'Save changes</button>' +
 		'</div>';
@@ -46,6 +47,10 @@
 		else if (act === 'cancel') cancel();
 		else if (act === 'save') save();
 		else if (act === 'undo') undo(b);
+		else if (act === 'holidays') {
+			var dl = d.getElementById('holiday-hours');
+			if (dl && !dl.open) { if (dl.showModal) dl.showModal(); else dl.setAttribute('open', ''); }
+		}
 	});
 
 	/* ---------- Enter / leave edit mode ---------- */
@@ -58,12 +63,14 @@
 		$$('.hero').forEach(function (h) { h.classList.add('is-ready'); });
 
 		$$('[data-edit], [data-field]').forEach(makeEditable);
+		$$('[data-field-date]').forEach(makeDatePicker);
 		$$('[data-edit-img], [data-field-img]').forEach(addImageButton);
 		$$('[data-field-icon]').forEach(function (el) {
 			el.classList.add('smc-icon-edit');
 			el.setAttribute('title', 'Change icon');
 		});
 		$$('[data-edit-list]').forEach(setupList);
+		addDialogActions();
 		setStatus('');
 	}
 
@@ -87,6 +94,36 @@
 		bar.appendChild(box);
 	}
 
+	/* The holiday list opens on top of the page, so give it its own Save button. */
+	function addDialogActions() {
+		var dl = d.getElementById('holiday-hours');
+		if (!dl || dl.querySelector('.smc-dialog-actions')) return;
+		var box = d.createElement('div');
+		box.className = 'smc-dialog-actions';
+		box.innerHTML =
+			'<button type="button" class="smc-btn" data-dlg="close">Close list</button>' +
+			'<button type="button" class="smc-btn smc-btn--primary" data-dlg="save">' + svg('<path d="M20 6 9 17l-5-5"/>') + 'Save changes</button>';
+		box.addEventListener('click', function (e) {
+			var b = e.target.closest('[data-dlg]');
+			if (!b) return;
+			e.preventDefault();
+			if (dl.close) dl.close(); else dl.open = false;
+			if (b.getAttribute('data-dlg') === 'save') save();
+		});
+		dl.appendChild(box);
+	}
+
+	function makeDatePicker(el) {
+		if (el.querySelector('input[type="date"]')) return;
+		var input = d.createElement('input');
+		input.type = 'date';
+		input.className = 'smc-date';
+		input.value = el.getAttribute('data-val') || '';
+		input.setAttribute('aria-label', el.getAttribute('data-field-date') === 'end' ? 'Last day (leave empty for one day)' : 'Date');
+		el.textContent = '';
+		el.appendChild(input);
+	}
+
 	function makeEditable(el) {
 		el.setAttribute('contenteditable', 'true');
 		el.setAttribute('spellcheck', 'true');
@@ -94,6 +131,12 @@
 	}
 
 	/* ---------- Text editing ---------- */
+	d.addEventListener('change', function (e) {
+		if (!editing || !e.target.closest) return;
+		var df = e.target.closest('[data-field-date]');
+		if (df) markChanged(df);
+	});
+
 	d.addEventListener('input', function (e) {
 		if (!editing) return;
 		var el = e.target.closest && e.target.closest('[data-edit], [data-field]');
@@ -224,7 +267,7 @@
 	function setupList(list) {
 		items(list).forEach(addItemControls);
 		var hasSoon = !!list.querySelector('[data-field-flag="soon"]');
-		list.appendChild(makeAddButton(list, hasSoon ? 'Add team member' : 'Add', false));
+		list.appendChild(makeAddButton(list, list.getAttribute('data-add-label') || (hasSoon ? 'Add team member' : 'Add'), false));
 		if (hasSoon) list.appendChild(makeAddButton(list, 'Add coming-soon doctor', true));
 	}
 
@@ -245,6 +288,9 @@
 			$$('[data-field]', copy).forEach(function (f) { f.innerHTML = ''; });
 			$$('[data-field-img]', copy).forEach(function (im) { im.src = C.placeholder; im.setAttribute('data-val', ''); im.alt = ''; im.classList.remove('is-logo'); });
 			$$('.accepting', copy).forEach(function (a) { a.classList.add('smc-empty'); });
+			$$('[data-field-date] input', copy).forEach(function (inp) { inp.value = ''; });
+			$$('[data-field-flag="confirmed"]', copy).forEach(function (f) { f.setAttribute('data-flag', '1'); });
+			copy.classList.remove('is-unconfirmed', 'is-past');
 			/* new cards go before the Add buttons */
 			list.insertBefore(copy, list.querySelector(':scope > .smc-add'));
 			addItemControls(copy);
@@ -257,6 +303,16 @@
 			if (first) { first.focus(); copy.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 		});
 		return add;
+	}
+
+	/* A generic on/off switch on a list item, e.g. "Confirmed" on a holiday. */
+	function setFlag(item, name, on) {
+		var flag = item.querySelector('[data-field-flag="' + name + '"]');
+		if (!flag) return;
+		flag.setAttribute('data-flag', on ? '1' : '');
+		if (name === 'confirmed') item.classList.toggle('is-unconfirmed', !on);
+		var t = item.querySelector('[data-do="flag"][data-flag-name="' + name + '"]');
+		if (t) { t.classList.toggle('is-on', on); t.setAttribute('aria-pressed', on ? 'true' : 'false'); }
 	}
 
 	/* "Coming soon" on a team card: shows the name, role and a "Profile coming soon"
@@ -283,6 +339,10 @@
 			'<button type="button" data-do="up" title="Move earlier">' + svg('<path d="m18 15-6-6-6 6"/>') + '</button>' +
 			'<button type="button" data-do="down" title="Move later">' + svg('<path d="m6 9 6 6 6-6"/>') + '</button>' +
 			(item.querySelector('[data-field-flag="soon"]') ? '<button type="button" data-do="soon" class="smc-soon-toggle" title="Show as &quot;coming soon&quot;" aria-pressed="false">' + svg('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>') + '<span>Coming soon</span></button>' : '') +
+			$$('[data-field-flag]:not([data-field-flag="soon"])', item).map(function (f) {
+				var name = f.getAttribute('data-field-flag');
+				return '<button type="button" data-do="flag" data-flag-name="' + name + '" class="smc-flag-toggle" title="Switch on or off">' + svg('<path d="M20 6 9 17l-5-5"/>') + '<span>' + (f.getAttribute('data-flag-label') || name) + '</span></button>';
+			}).join('') +
 			'<button type="button" data-do="del" title="Remove" class="is-del">' + svg('<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>') + '</button>';
 		c.addEventListener('click', function (e) {
 			var b = e.target.closest('button');
@@ -290,6 +350,11 @@
 			e.preventDefault(); e.stopPropagation();
 			var list = item.parentNode, act = b.getAttribute('data-do');
 			if (act === 'soon') setSoon(item, !item.classList.contains('person--soon'));
+			else if (act === 'flag') {
+				var fname = b.getAttribute('data-flag-name');
+				var flag = item.querySelector('[data-field-flag="' + fname + '"]');
+				setFlag(item, fname, !(flag && flag.getAttribute('data-flag') === '1'));
+			}
 			else if (act === 'up' && item.previousElementSibling) list.insertBefore(item, item.previousElementSibling);
 			else if (act === 'down' && item.nextElementSibling && item.nextElementSibling.hasAttribute('data-item')) list.insertBefore(item.nextElementSibling, item);
 			else if (act === 'del') {
@@ -308,6 +373,9 @@
 			setStatus('Unsaved changes', 'warn');
 		});
 		item.appendChild(c);
+		$$('[data-field-flag]:not([data-field-flag="soon"])', item).forEach(function (f) {
+			setFlag(item, f.getAttribute('data-field-flag'), f.getAttribute('data-flag') === '1');
+		});
 		var f = item.querySelector('[data-field-flag="soon"]');
 		if (f) setSoon(item, f.getAttribute('data-flag') === '1');
 	}
@@ -357,6 +425,10 @@
 				$$('[data-field-img]', it).forEach(function (f) { row[f.getAttribute('data-field-img')] = f.getAttribute('data-val') || ''; });
 				$$('[data-field-icon]', it).forEach(function (f) { row[f.getAttribute('data-field-icon')] = f.getAttribute('data-icon') || ''; });
 				$$('[data-field-flag]', it).forEach(function (f) { row[f.getAttribute('data-field-flag')] = f.getAttribute('data-flag') || ''; });
+				$$('[data-field-date]', it).forEach(function (f) {
+					var input = f.querySelector('input');
+					row[f.getAttribute('data-field-date')] = input ? input.value : (f.getAttribute('data-val') || '');
+				});
 				return row;
 			});
 		});

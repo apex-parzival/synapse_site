@@ -46,6 +46,15 @@ function smc_clean_html( $v ) {
 	return trim( smc_kses( $v ) );
 }
 
+/** A calendar date as YYYY-MM-DD, or '' if it isn't a real date. */
+function smc_clean_date( $v ) {
+	$v = is_string( $v ) ? trim( $v ) : '';
+	if ( preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $v, $m ) && checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) ) {
+		return $v;
+	}
+	return '';
+}
+
 function smc_clean_img( $v ) {
 	$v = is_string( $v ) ? trim( $v ) : '';
 	if ( preg_match( '#^img/[A-Za-z0-9._-]+$#', $v ) ) {
@@ -95,6 +104,8 @@ function smc_apply_payload( $data, $payload, $image_cb = null ) {
 						$row[ $field ] = $img( $raw );
 					} elseif ( 'flag' === $ftype ) {
 						$row[ $field ] = ( '1' === (string) $raw || true === $raw ) ? '1' : '';
+					} elseif ( 'date' === $ftype ) {
+						$row[ $field ] = smc_clean_date( $raw );
 					} else {
 						$row[ $field ] = in_array( $raw, $icons, true ) ? $raw : 'plus';
 					}

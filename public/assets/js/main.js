@@ -3,6 +3,7 @@
 (function () {
 	'use strict';
 	var d = document, root = d.documentElement;
+	var DAY_IDX = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 }; /* defined first: the setup below may run immediately */
 	root.classList.add('js');
 
 	var mq = function (q) { return window.matchMedia && window.matchMedia(q).matches; };
@@ -144,11 +145,215 @@
 			});
 		} catch (err) { /* older browsers: no highlight */ }
 
+		/* ---------- Holiday hours: banner, next closure, full list ---------- */
+		try { initHolidays(); } catch (err) { if (window.console) console.warn('[holiday hours]', err && err.message, err && err.stack); }
+
 		/* ---------- Neural "synapse" network in the hero ---------- */
 		$$('canvas.hero-net').forEach(initNet);
 	});
 
-	var DAY_IDX = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
+	/* ======================================================================
+	   Holiday hours
+	   Every confirmed closure in the "Holiday hours" list (template-parts/holidays.php)
+	   carries its dates on data attributes. From those and the regular opening hours:
+	   - a banner under the navigation appears 7 days before a closure and goes away
+	     when the clinic reopens (reduced-hours days: at the end of that day);
+	   - the line beside the opening hours shows the next closure and the reopening time;
+	   - the footer link opens the full list.
+	   Times are the clinic's (Calgary). Add ?smc-now=2026-12-05T10:00 to a page address
+	   to preview how it looks at another date and time.
+	   ====================================================================== */
+	var LONG_DAY = null;
+	function fmtDay(key) {
+		if (!LONG_DAY) LONG_DAY = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' });
+		return LONG_DAY.format(new Date(key + 'T12:00:00Z'));
+	}
+	function fmtTime(mins) {
+		var h = Math.floor(mins / 60) % 24, m = mins % 60, ap = h < 12 ? 'AM' : 'PM';
+		return ((h % 12) || 12) + ':' + (m < 10 ? '0' : '') + m + ' ' + ap;
+	}
+	function addDays(key, n) {
+		var t = new Date(key + 'T12:00:00Z');
+		t.setUTCDate(t.getUTCDate() + n);
+		return t.toISOString().slice(0, 10);
+	}
+	function dayOfWeek(key) { return new Date(key + 'T12:00:00Z').getUTCDay(); }
+	function escHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+	function clinicNow() {
+		var m = /[?&]smc-now=(\d{4}-\d{2}-\d{2})(?:T(\d{1,2}):(\d{2}))?/.exec(decodeURIComponent(location.search));
+		if (m) return { key: m[1], mins: m[2] ? parseInt(m[2], 10) * 60 + parseInt(m[3], 10) : 9 * 60 };
+		var parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Edmonton', year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date());
+		var get = function (t) { for (var i = 0; i < parts.length; i++) if (parts[i].type === t) return parts[i].value; return ''; };
+		return { key: get('year') + '-' + get('month') + '-' + get('day'), mins: (parseInt(get('hour'), 10) % 24) * 60 + parseInt(get('minute'), 10) };
+	}
+
+	function initHolidays() {
+		var root = document.documentElement, body = document.body;
+		var dialog = document.getElementById('holiday-hours');
+		var staffView = body.classList.contains('smc-can-edit');
+		var now = clinicNow();
+		var tomorrow = addDays(now.key, 1);
+		var relDay = function (key) { return key === now.key ? 'today' : key === tomorrow ? 'tomorrow' : fmtDay(key); };
+
+		var rows = Array.prototype.slice.call(document.querySelectorAll('[data-holiday]'));
+		rows.forEach(function (li) {
+			var end = li.getAttribute('data-end') || li.getAttribute('data-start');
+			li.classList.toggle('is-past', !!end && end < now.key);
+		});
+
+		var items = rows.filter(function (li) { return li.getAttribute('data-confirmed') === '1'; }).map(function (li) {
+			var start = li.getAttribute('data-start') || '', end = li.getAttribute('data-end') || start;
+			if (end < start) end = start;
+			var hours = (li.getAttribute('data-hours-text') || '').trim();
+			var closed = !hours || /^closed\b/i.test(hours);
+			var t = closed ? null : parseHours(hours);
+			return { start: start, end: end, name: li.getAttribute('data-name') || '', hours: hours, closed: closed, open: t ? t.open : null, close: t ? t.close : null };
+		}).filter(function (it) { return /^\d{4}-\d{2}-\d{2}$/.test(it.start); })
+			.sort(function (a, b) { return a.start < b.start ? -1 : a.start > b.start ? 1 : 0; });
+
+		/* regular weekly hours, read from the opening-hours list */
+		var week = {};
+		Array.prototype.slice.call(document.querySelectorAll('[data-hours]')).forEach(function (li) {
+			var h = parseHours(li.textContent);
+			h.days.forEach(function (dw) { if (!(dw in week) && h.open !== null) week[dw] = h; });
+		});
+		var closedOn = function (key) { for (var i = 0; i < items.length; i++) if (items[i].closed && key >= items[i].start && key <= items[i].end) return items[i]; return null; };
+		var reducedOn = function (key) { for (var i = 0; i < items.length; i++) if (!items[i].closed && key >= items[i].start && key <= items[i].end) return items[i]; return null; };
+		var hoursOn = function (key) {
+			if (closedOn(key)) return null;
+			var r = reducedOn(key);
+			if (r && r.open !== null) return { open: r.open, close: r.close };
+			var w = week[dayOfWeek(key)];
+			return w ? { open: w.open, close: w.close } : null;
+		};
+		var reopenAfter = function (it) {
+			for (var i = 1; i <= 31; i++) {
+				var k = addDays(it.end, i), h = hoursOn(k);
+				if (h) return { key: k, mins: h.open };
+			}
+			return null;
+		};
+		items.forEach(function (it) { if (it.closed) it.reopen = reopenAfter(it); });
+		var reopenText = function (it) {
+			return it.reopen ? 'We reopen ' + relDay(it.reopen.key) + ' at ' + fmtTime(it.reopen.mins) + '.' : '';
+		};
+		var stillGoing = function (it) {
+			if (!it.closed || !it.reopen) return now.key <= it.end;
+			return now.key < it.reopen.key || (now.key === it.reopen.key && now.mins < it.reopen.mins);
+		};
+		var describe = function (it) {
+			var name = it.name ? ' for ' + escHtml(it.name) : '';
+			if (it.closed) {
+				var lead;
+				if (now.key < it.start) lead = 'Closed ' + relDay(it.start) + (it.end !== it.start ? ' to ' + fmtDay(it.end) : '');
+				else if (now.key <= it.end) lead = 'Closed today' + (it.end !== now.key ? ' to ' + fmtDay(it.end) : '');
+				else lead = 'Closed';
+				return '<strong>' + lead + '</strong>' + name + '. ' + reopenText(it);
+			}
+			var when = now.key >= it.start && now.key <= it.end ? 'today' : (relDay(it.start) === 'tomorrow' ? 'tomorrow' : 'on ' + fmtDay(it.start));
+			return '<strong>Reduced hours ' + when + ':</strong> ' + escHtml(it.hours) + (it.name ? ' (' + escHtml(it.name) + ')' : '') + '.';
+		};
+
+		/* ---- banner under the navigation ---- */
+		var bar = document.querySelector('[data-holiday-bar]');
+		var active = items.filter(function (it) { return now.key >= addDays(it.start, -7) && stillGoing(it); });
+		if (bar && active.length) {
+			var first = active[0];
+			var key = 'smc-hb:' + first.start + ':' + first.name;
+			var dismissed = false;
+			try { dismissed = sessionStorage.getItem(key) === '1'; } catch (e) {}
+			if (!dismissed) {
+				var title = bar.getAttribute('data-title') || 'Holiday hours';
+				bar.innerHTML =
+					'<div class="wrap holiday-bar__in">' +
+						'<span class="holiday-bar__ico" aria-hidden="true"><svg class="icon"><use href="#i-calendar"/></svg></span>' +
+						'<p class="holiday-bar__text"><span class="holiday-bar__title">' + escHtml(title) + '</span> ' + describe(first) + '</p>' +
+						'<button type="button" class="holiday-bar__more" data-holiday-open>' + (active.length > 1 ? '+' + (active.length - 1) + ' more' : 'See all') + '</button>' +
+						'<button type="button" class="holiday-bar__x" aria-label="Hide this notice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>' +
+					'</div>';
+				bar.setAttribute('role', 'region');
+				bar.setAttribute('aria-label', title);
+				bar.hidden = false;
+				root.classList.add('has-holiday-bar');
+				var setH = function () { root.style.setProperty('--hb', bar.offsetHeight + 'px'); };
+				setH();
+				window.addEventListener('resize', setH);
+				bar.querySelector('.holiday-bar__x').addEventListener('click', function () {
+					try { sessionStorage.setItem(key, '1'); } catch (e) {}
+					bar.hidden = true;
+					root.classList.remove('has-holiday-bar');
+					root.style.removeProperty('--hb');
+				});
+			}
+		}
+
+		/* ---- today: closed for a holiday ---- */
+		var today = closedOn(now.key);
+		if (today) {
+			document.querySelectorAll('[data-status]').forEach(function (el) {
+				var txt = el.querySelector('.txt');
+				if (txt) txt.textContent = 'Closed today' + (today.name ? ': ' + today.name : '');
+				el.classList.remove('is-open');
+			});
+			document.querySelectorAll('[data-hours]').forEach(function (li) { li.classList.remove('is-open'); });
+		}
+
+		/* ---- next closure, beside the opening hours ---- */
+		var next = null;
+		for (var i = 0; i < items.length; i++) if (stillGoing(items[i])) { next = items[i]; break; }
+		document.querySelectorAll('[data-next-closure]').forEach(function (el) {
+			if (!next) return;
+			var text;
+			if (next.closed) {
+				var during = now.key >= next.start;
+				text = during
+					? '<strong>' + (now.key <= next.end ? 'Closed today' : 'Closed') + '</strong>' + (next.name ? ' (' + escHtml(next.name) + ')' : '') + '. '
+					: '<strong>Next closure:</strong> ' + fmtDay(next.start) + (next.end !== next.start ? ' to ' + fmtDay(next.end) : '') + (next.name ? ' (' + escHtml(next.name) + ')' : '') + '. ';
+				if (next.reopen) text += 'Reopens ' + relDay(next.reopen.key) + ' at ' + fmtTime(next.reopen.mins) + '.';
+			} else {
+				text = '<strong>Holiday hours:</strong> ' + fmtDay(next.start) + ', ' + escHtml(next.hours) + (next.name ? ' (' + escHtml(next.name) + ')' : '') + '.';
+			}
+			el.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg><span>' + text + ' <a href="#holiday-hours" data-holiday-open>See all holiday hours</a></span>';
+			el.hidden = false;
+		});
+
+		/* ---- the full list (dialog) ---- */
+		if (!dialog) return;
+		var list = dialog.querySelector('.holiday-list');
+		if (list && !staffView) {
+			var year = '';
+			Array.prototype.slice.call(list.querySelectorAll('[data-holiday]')).forEach(function (li) {
+				var y = (li.getAttribute('data-start') || '').slice(0, 4);
+				if (y && y !== year) {
+					year = y;
+					var h = document.createElement('li');
+					h.className = 'hol-year';
+					h.setAttribute('aria-hidden', 'true');
+					h.textContent = y;
+					list.insertBefore(h, li);
+				}
+			});
+		}
+		var open = function () {
+			if (dialog.open) return;
+			if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
+			var upcoming = list && list.querySelector('[data-holiday]:not(.is-past)');
+			if (upcoming && list && !staffView) {
+				/* bring the next holiday into view, just below the sticky year heading */
+				var yr = list.querySelector('.hol-year');
+				list.scrollTop = Math.max(0, upcoming.offsetTop - list.offsetTop - (yr ? yr.offsetHeight : 0) - 4);
+			}
+		};
+		var close = function () { if (typeof dialog.close === 'function') dialog.close(); else dialog.removeAttribute('open'); };
+		document.addEventListener('click', function (e) {
+			if (e.target.closest && e.target.closest('[data-holiday-open]')) { e.preventDefault(); open(); }
+			else if (e.target.closest && e.target.closest('[data-holiday-close]')) { e.preventDefault(); close(); }
+			else if (e.target === dialog) close(); /* click on the dimmed background */
+		});
+		if (location.hash === '#holiday-hours') open();
+	}
+
 	function parseHours(text) {
 		var t = (text || '').toLowerCase().replace(/\s+/g, ' ');
 		var days = [], m;

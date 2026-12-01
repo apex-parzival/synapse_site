@@ -12,6 +12,7 @@
 				<ul class="footer-links">
 					<li><a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php smc_icon( 'arrow' ); ?><?php smc_t( 'nav.home' ); ?></a></li>
 					<li><a href="<?php echo esc_url( smc_about_url() ); ?>"><?php smc_icon( 'arrow' ); ?><?php smc_t( 'nav.about' ); ?></a></li>
+					<li><a href="#holiday-hours" data-holiday-open><?php smc_icon( 'calendar' ); ?><?php smc_t( 'holidays.title' ); ?></a></li>
 				</ul>
 			</div>
 			<div>
@@ -36,6 +37,8 @@
 		</div>
 	</div>
 </footer>
+
+<?php get_template_part( 'template-parts/holidays' ); ?>
 
 <button class="to-top" type="button" aria-label="Back to top">
 	<svg viewBox="0 0 56 56" aria-hidden="true"><circle class="track" cx="28" cy="28" r="22"/><circle class="ring" cx="28" cy="28" r="22"/><path class="arr" d="M28 35V21M22 27l6-6 6 6"/></svg>

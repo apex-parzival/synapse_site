@@ -24,6 +24,7 @@
 								<li data-hours<?php smc_item(); ?>><span class="d"><span class="dot"></span><span<?php smc_f( 'day' ); ?>><?php echo smc_kses( $h['day'] ); // phpcs:ignore ?></span></span> <span class="t"<?php smc_f( 'time' ); ?>><?php echo smc_kses( $h['time'] ); // phpcs:ignore ?></span></li>
 							<?php endforeach; ?>
 						</ul>
+						<p class="next-closure" data-next-closure hidden></p>
 					</div>
 				</div>
 			</div>

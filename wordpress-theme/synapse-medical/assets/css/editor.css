@@ -147,3 +147,25 @@
 .smc-editing .person--soon .accepting, .smc-editing .person--soon .bio { display: none !important; }
 .smc-add--soon { border-style: dotted; background: rgba(31, 90, 166, .05); color: var(--blue) !important; border-color: rgba(31, 90, 166, .45); }
 .smc-add--soon:hover { background: rgba(31, 90, 166, .1); }
+
+/* Holiday hours in edit mode */
+.smc-editing .hol { padding-top: 48px; }
+.smc-editing .hol .smc-ctrl { top: 10px; right: 8px; }
+.smc-editing .hol.is-unconfirmed { opacity: .55; }
+.smc-editing .hol .hol-hours { background: #f2f5f9; color: var(--ink); white-space: normal; }
+.smc-date {
+	padding: 6px 10px; border: 1.5px solid rgba(34, 195, 176, .6); border-radius: 10px;
+	font: 600 14px/1.2 var(--f-body); color: var(--ink); background: #fff;
+}
+.smc-date:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(34, 195, 176, .2); }
+.smc-ctrl .smc-flag-toggle { display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 0 10px; font: 700 12px/1 var(--f-body); white-space: nowrap; color: var(--muted); }
+.smc-ctrl .smc-flag-toggle svg { opacity: .35; }
+.smc-ctrl .smc-flag-toggle.is-on { background: var(--teal); color: var(--ink); }
+.smc-ctrl .smc-flag-toggle.is-on svg { opacity: 1; }
+.holiday-dialog .smc-add { margin: 12px 0 4px; }
+
+.smc-dialog-actions {
+	display: flex; justify-content: flex-end; gap: 10px;
+	padding: 14px 20px; border-top: 1px solid var(--line);
+	background: var(--ink);
+}

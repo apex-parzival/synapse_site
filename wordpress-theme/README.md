@@ -44,6 +44,31 @@ The old block content of the Home and About pages stays saved in WordPress but i
 shown. The theme displays the content managed through *Edit page* instead. To go back to the
 old look, re-activate the previous theme under Appearance → Themes.
 
+## Holiday hours
+
+- **Banner under the navigation, on every page.** It appears automatically 7 days before a
+  confirmed closure. It shows the closure dates and when the clinic reopens, and disappears
+  the moment the clinic reopens. For a reduced-hours day it disappears at the end of that day.
+  The reopening time is worked out from the regular opening hours, so closed days like
+  Sundays are skipped. Visitors can hide it with the ×.
+- **Beside the opening hours:** the next confirmed closure and the reopening time.
+- **Footer → "Holiday hours":** the full list by year, with past dates faded.
+- **On a closure day,** the "today's hours" line at the top of the Home page says
+  "Closed today".
+
+The list comes pre-loaded with the Alberta general holidays for 2026–2028 and a test closure
+on **Saturday, December 5, 2026 ("National holiday")**. Delete the test entry when you're done.
+
+**To change it:** Staff login → **Edit page** → **Holiday hours** (in the bottom bar). For each entry:
+- Pick the date. Add a second date for a closure of several days.
+- Type the name.
+- Leave the hours box empty for **Closed**, or type reduced hours like `8:30 AM to 2:00 PM`.
+- Only entries with **Confirmed** switched on are shown to visitors.
+- Press **Save changes** at the bottom of the list.
+
+**To preview another date,** add `?smc-now=2026-12-05T10:00` to any page address (any date and
+time, clinic time). Nothing is changed; it only shows what visitors would see then.
+
 ## Moving content between copies (Appearance → Synapse content)
 
 Administrators can **Download export file** (a backup of everything that's been edited) or

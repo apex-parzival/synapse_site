@@ -30,4 +30,5 @@
 			<a class="nav-cta" href="<?php echo esc_url( smc_tel() ); ?>" data-magnetic aria-label="<?php echo esc_attr( smc_call_label() ); ?>"><span class="ico"><svg class="icon"><use href="#i-phone"/></svg></span><span class="lbl"><?php echo esc_html( smc_call_label() ); ?></span></a>
 		</nav>
 	</div>
+	<div class="holiday-bar" data-holiday-bar data-title="<?php echo esc_attr( smc_plain( 'holidays.title' ) ); ?>" hidden></div>
 </header>
