@@ -164,9 +164,12 @@
 	   to preview how it looks at another date and time.
 	   ====================================================================== */
 	var LONG_DAY = null;
+	/* "Saturday, 12/05/2026": weekday + MM/DD/YYYY. Dates here are already Calgary
+	   calendar dates, so the formatter uses UTC only to avoid shifting the day. */
 	function fmtDay(key) {
-		if (!LONG_DAY) LONG_DAY = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' });
-		return LONG_DAY.format(new Date(key + 'T12:00:00Z'));
+		if (!LONG_DAY) LONG_DAY = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long' });
+		var p = key.split('-');
+		return LONG_DAY.format(new Date(key + 'T12:00:00Z')) + ', ' + p[1] + '/' + p[2] + '/' + p[0];
 	}
 	function fmtTime(mins) {
 		var h = Math.floor(mins / 60) % 24, m = mins % 60, ap = h < 12 ? 'AM' : 'PM';

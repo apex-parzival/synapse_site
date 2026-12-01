@@ -348,9 +348,9 @@ function smc_fdate( $field, $raw ) {
 }
 
 /** "Saturday, December 5" (optionally with the year) for a YYYY-MM-DD date. */
-function smc_fmt_date( $ymd, $with_year = false ) {
+function smc_fmt_date( $ymd ) {
 	$d = DateTime::createFromFormat( '!Y-m-d', (string) $ymd );
-	return $d ? $d->format( $with_year ? 'l, F j, Y' : 'l, F j' ) : '';
+	return $d ? $d->format( 'l, m/d/Y' ) : ''; // "Saturday, 12/05/2026"
 }
 
 /** Holiday closures sorted by date. Visitors only get confirmed ones. */
