@@ -894,6 +894,25 @@ body.admin-bar .header { top: 32px; }
 .holiday-bar__x:hover { opacity: 1; background: rgba(7, 26, 51, .08); }
 .holiday-bar__x svg, .holiday-dialog__close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 
+/* Several notices at once: a carousel. All slides share one grid cell, so the strip
+   keeps the height of the tallest one and the page doesn't jump between slides. */
+.holiday-bar__slides { flex: 1; min-width: 0; display: grid; }
+.holiday-bar__slide { grid-area: 1 / 1; align-self: center; }
+.holiday-bar--many .holiday-bar__slide {
+	opacity: 0; visibility: hidden; transform: translateY(8px);
+	transition: opacity .45s var(--ease), transform .45s var(--ease), visibility 0s linear .45s;
+}
+.holiday-bar--many .holiday-bar__slide.is-current { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.holiday-bar__nav { flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, .6); }
+.holiday-bar__arrow { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--ink); transition: background-color .2s; }
+.holiday-bar__arrow:hover { background: #fff; }
+.holiday-bar__arrow svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.holiday-bar__count { min-width: 2.6em; text-align: center; font-size: .8rem; font-weight: 700; font-variant-numeric: tabular-nums; color: rgba(7, 26, 51, .7); }
+.holiday-bar__count b { color: var(--ink); }
+@media (prefers-reduced-motion: reduce) {
+	.holiday-bar--many .holiday-bar__slide { transform: none; transition: none; }
+}
+
 /* Keep the page content clear of the taller header */
 .has-holiday-bar { scroll-padding-top: calc(96px + var(--hb, 0px)); }
 .has-holiday-bar .hero { padding-top: calc(150px + var(--hb, 0px)); }
@@ -942,7 +961,18 @@ body.admin-bar .header { top: 32px; }
 .hol-hours { grid-area: hours; align-self: center; padding: 6px 12px; border-radius: 999px; font-size: .85rem; font-weight: 700; white-space: nowrap; }
 .hol-hours.is-closed { background: #fdecea; color: #b4321f; }
 .hol-hours.is-reduced { background: #fff4dc; color: #8a5a00; }
-.hol.is-past { opacity: .42; }
+.hol-hours.is-half { background: #e3f6f2; color: #0b6b5e; }
+/* only what's still to come: past entries are hidden (staff can show them) */
+.hol.is-past { display: none; }
+.holiday-list.show-past .hol.is-past { display: grid; opacity: .42; }
+.hol-none { padding: 18px 12px; border-top: 1px solid var(--line); color: var(--muted); }
+.hol-past-toggle {
+	align-self: flex-start; margin: 0 26px 10px; padding: 6px 14px; border-radius: 999px;
+	background: #f2f5f9; color: var(--muted); font-weight: 700; font-size: .82rem;
+	transition: background-color .2s, color .2s;
+}
+.hol-past-toggle:hover { background: #e4eaf2; color: var(--ink); }
+.holiday-dialog__note { margin: 0 26px 12px; padding: 10px 14px; border-radius: 12px; background: #eef8f6; color: #0b5c52; font-size: .88rem; line-height: 1.45; }
 .hol-year {
 	position: sticky; top: 0; z-index: 1;
 	padding: 18px 12px 8px; background: #fff;
@@ -957,6 +987,12 @@ body.admin-bar .header { top: 32px; }
 	.holiday-bar__text { font-size: .86rem; }
 	.holiday-bar__title { display: block; width: max-content; margin: 0 0 4px; }
 	.holiday-bar__more { padding: 7px 12px; font-size: .8rem; }
+	/* carousel on phones: notice (and close) on top, arrows and "See all" underneath */
+	.holiday-bar--many .holiday-bar__in { flex-wrap: wrap; row-gap: 6px; }
+	.holiday-bar--many .holiday-bar__slides { flex: 1 1 calc(100% - 46px); order: 1; }
+	.holiday-bar--many .holiday-bar__x { order: 2; align-self: flex-start; }
+	.holiday-bar--many .holiday-bar__nav { order: 3; }
+	.holiday-bar--many .holiday-bar__more { order: 4; margin-left: auto; }
 	.holiday-dialog__regular { padding-left: 26px; }
 	.hol { grid-template-columns: 1fr; grid-template-areas: "when" "name" "hours"; }
 	.hol-hours { justify-self: start; margin-top: 6px; }

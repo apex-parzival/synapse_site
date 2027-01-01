@@ -46,23 +46,32 @@ old look, re-activate the previous theme under Appearance → Themes.
 
 ## Holiday hours
 
-- **Banner under the navigation, on every page.** It appears automatically 7 days before a
-  confirmed closure. It shows the closure dates and when the clinic reopens, and disappears
-  the moment the clinic reopens. For a reduced-hours day it disappears at the end of that day.
-  The reopening time is worked out from the regular opening hours, so closed days like
-  Sundays are skipped. Visitors can hide it with the ×.
-- **Beside the opening hours:** the next confirmed closure and the reopening time.
-- **Footer → "Holiday hours":** the full list by year, with past dates faded.
+There are three kinds of entry: **Closed** (all day), **Half day** and **Changed hours**.
+
+- **Strip under the navigation, on every page.** Each confirmed entry appears automatically 7 days
+  before it starts. A closure shows its dates and when the clinic reopens, and disappears the
+  moment the clinic reopens. A half day or changed hours disappears at that day's closing time.
+  When several entries fall in the same 7 days, the strip becomes a **carousel**: it moves on
+  every 6 seconds, with arrows and a "1/3" counter. It pauses while the mouse is over it, stops
+  once someone uses the arrows, and can be swiped on phones. The reopening time is worked out
+  from the regular opening hours, so closed days like Sundays are skipped. Visitors can hide
+  the strip with the ×.
+- **Beside the opening hours:** the next confirmed entry, and the reopening time for a closure.
+- **Footer → "Holiday hours":** the full list by year. **Only upcoming entries are shown;** past
+  holidays and past hour changes are hidden. Signed-in staff get a "Show past entries" button.
 - **On a closure day,** the "today's hours" line at the top of the Home page says
-  "Closed today".
+  "Closed today". On a half day or changed-hours day it shows that day's hours, for example
+  "Half day today: 8:30 AM to 12:30 PM".
 
 The list comes pre-loaded with the Alberta general holidays for 2026–2028 and a test closure
 on **Saturday, December 5, 2026 ("National holiday")**. Delete the test entry when you're done.
 
-**To change it:** Staff login → **Edit page** → **Holiday hours** (in the bottom bar). For each entry:
-- Pick the date. Add a second date for a closure of several days.
-- Type the name.
-- Leave the hours box empty for **Closed**, or type reduced hours like `8:30 AM to 2:00 PM`.
+**To add or change one:** Staff login → **Edit page** → **Holiday hours** (in the bottom bar) →
+**Add holiday, half day or changed hours** (at the top of the list). For each entry:
+- Pick the date. Add a second date if it lasts several days.
+- Type the name, for example *Staff training*.
+- Choose **Closed**, **Half day** or **Changed hours**. For the last two, set the opening and
+  closing times.
 - Only entries with **Confirmed** switched on are shown to visitors.
 - Press **Save changes** at the bottom of the list.
 

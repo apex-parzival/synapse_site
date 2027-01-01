@@ -1,6 +1,8 @@
 <?php
 /**
- * "Holiday hours" dialog: the full list of confirmed closures and reduced hours.
+ * "Holiday hours" dialog: the full list of confirmed closures, half days and changed hours.
+ * Each entry's hours are stored as text: empty = closed all day, "Half day: 8:30 AM to 12:30 PM",
+ * or changed hours such as "10:00 AM to 4:00 PM" (staff pick these with the editor's hours picker).
  * The banner under the navigation and the "next closure" line beside the opening hours
  * are worked out in the browser (assets/js/main.js) from the data on these list items,
  * so they stay correct even when the page is served from a cache.
@@ -23,7 +25,10 @@ $holidays = smc_holidays( $editing );
 	}
 	echo implode( ' &nbsp;·&nbsp; ', $parts ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped above.
 	?></span></p>
-	<ul class="holiday-list" data-add-label="Add closure or holiday hours"<?php smc_el( 'holidays.items' ); ?>>
+	<?php if ( $editing ) : ?>
+		<p class="holiday-dialog__note">Add holidays, half days and changed hours here. Each one shows in the strip under the menu 7 days before it starts and disappears once it's over. Past entries are hidden from visitors.</p>
+	<?php endif; ?>
+	<ul class="holiday-list" data-add-label="Add holiday, half day or changed hours" data-add-top<?php smc_el( 'holidays.items' ); ?>>
 		<?php
 		foreach ( $holidays as $h ) :
 			$hours     = trim( smc_plain_str( $h['hours'] ) );
@@ -42,11 +47,13 @@ $holidays = smc_holidays( $editing );
 				</span>
 				<span class="hol-name"<?php smc_f( 'name' ); ?>><?php echo smc_kses( $h['name'] ); // phpcs:ignore ?></span>
 				<?php if ( $editing ) : ?>
-					<span class="hol-hours" data-field="hours" data-ph="Closed (or type reduced hours)"><?php echo smc_kses( $h['hours'] ); // phpcs:ignore ?></span>
+					<span class="hol-hours" data-field-hours="hours" data-val="<?php echo esc_attr( $hours ); ?>"><?php echo esc_html( '' === $hours ? 'Closed' : $hours ); ?></span>
 				<?php elseif ( '' === $hours || 0 === strcasecmp( $hours, 'closed' ) ) : ?>
 					<span class="hol-hours is-closed">Closed</span>
+				<?php elseif ( preg_match( '/^half\b/i', $hours ) ) : ?>
+					<span class="hol-hours is-half"><?php echo esc_html( $hours ); ?></span>
 				<?php else : ?>
-					<span class="hol-hours is-reduced"><?php echo esc_html( $hours ); ?></span>
+					<span class="hol-hours is-reduced"><?php echo esc_html( ( ctype_digit( substr( $hours, 0, 1 ) ) ? 'Open ' : '' ) . $hours ); ?></span>
 				<?php endif; ?>
 			</li>
 		<?php endforeach; ?>

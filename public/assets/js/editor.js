@@ -23,7 +23,7 @@
 		'<div class="smc-bar-edit">' +
 			'<span class="smc-bar-hint">Click any text to change it. Click a photo to replace it.</span>' +
 			'<span class="smc-status" aria-live="polite"></span>' +
-			(d.getElementById('holiday-hours') ? '<button type="button" class="smc-btn" data-act="holidays" title="Edit closures and holiday hours">' + svg('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>') + 'Holiday hours</button>' : '') +
+			(d.getElementById('holiday-hours') ? '<button type="button" class="smc-btn" data-act="holidays" title="Add or change holidays, half days and changed hours">' + svg('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>') + 'Holiday hours</button>' : '') +
 			'<button type="button" class="smc-btn" data-act="cancel">Cancel</button>' +
 			'<button type="button" class="smc-btn smc-btn--primary" data-act="save">' + svg('<path d="M20 6 9 17l-5-5"/>') + 'Save changes</button>' +
 		'</div>';
@@ -64,6 +64,7 @@
 
 		$$('[data-edit], [data-field]').forEach(makeEditable);
 		$$('[data-field-date]').forEach(makeDatePicker);
+		$$('[data-field-hours]').forEach(makeHoursPicker);
 		$$('[data-edit-img], [data-field-img]').forEach(addImageButton);
 		$$('[data-field-icon]').forEach(function (el) {
 			el.classList.add('smc-icon-edit');
@@ -124,6 +125,77 @@
 		el.appendChild(input);
 	}
 
+	/* Hours of a holiday entry: Closed all day / Half day / Changed hours, with times.
+	   Stored as text the site reads back: "" (closed), "Half day: 8:30 AM to 12:30 PM",
+	   or "10:00 AM to 4:00 PM". */
+	function pad2(n) { return (n < 10 ? '0' : '') + n; }
+	function to12(v) {
+		var p = String(v).split(':'), h = parseInt(p[0], 10), m = parseInt(p[1], 10) || 0;
+		return ((h % 12) || 12) + ':' + pad2(m) + ' ' + (h < 12 ? 'AM' : 'PM');
+	}
+	function readHours(text) {
+		var t = String(text || '').trim();
+		if (!t || /^closed\b/i.test(t)) return { kind: 'closed', open: '', close: '' };
+		var kind = /^half\b/i.test(t) ? 'half' : 'changed';
+		var m = /(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\.?\s*(?:to|-|–|—|until)\s*(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m/i.exec(t);
+		if (!m) return { kind: kind, open: '', close: '' };
+		var h24 = function (h, mi, ap) { h = parseInt(h, 10) % 12; if (/p/i.test(ap)) h += 12; return pad2(h) + ':' + (mi || '00'); };
+		return { kind: kind, open: h24(m[1], m[2], m[3]), close: h24(m[4], m[5], m[6]) };
+	}
+	var HOURS_DEFAULT = { half: ['08:30', '12:30'], changed: ['10:00', '16:00'] };
+
+	function makeHoursPicker(el) {
+		if (el.smcHours) return;
+		el.smcHours = true;
+		var st = readHours(el.getAttribute('data-val'));
+		el.textContent = '';
+		var box = d.createElement('span');
+		box.className = 'smc-hours';
+		box.innerHTML =
+			'<span class="smc-hours__seg" role="group" aria-label="What happens on this day">' +
+				'<button type="button" data-kind="closed">Closed</button>' +
+				'<button type="button" data-kind="half">Half day</button>' +
+				'<button type="button" data-kind="changed">Changed hours</button>' +
+			'</span>' +
+			'<span class="smc-hours__times">' +
+				'<label><span>Opens</span><input type="time" step="900"></label>' +
+				'<label><span>Closes</span><input type="time" step="900"></label>' +
+			'</span>';
+		el.appendChild(box);
+		var inputs = box.querySelectorAll('input');
+		inputs[0].value = st.open;
+		inputs[1].value = st.close;
+		var show = function (kind) {
+			box.setAttribute('data-kind', kind);
+			$$('[data-kind]', box).forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-kind') === kind ? 'true' : 'false'); });
+		};
+		var write = function () {
+			var kind = box.getAttribute('data-kind'), a = inputs[0].value, b = inputs[1].value;
+			box.classList.toggle('is-invalid', kind !== 'closed' && !!a && !!b && b <= a);
+			if (kind === 'closed') el.setAttribute('data-val', '');
+			else if (a && b) el.setAttribute('data-val', (kind === 'half' ? 'Half day: ' : '') + to12(a) + ' to ' + to12(b));
+			else return; /* keep the old value until both times are set */
+			markChanged(el);
+			if (box.classList.contains('is-invalid')) setStatus('Closing time should be after the opening time.', 'err');
+		};
+		show(st.kind);
+		box.addEventListener('click', function (e) {
+			var b = e.target.closest('[data-kind]');
+			if (!b) return;
+			e.preventDefault();
+			var kind = b.getAttribute('data-kind');
+			if (kind !== 'closed' && (!inputs[0].value || !inputs[1].value || box.getAttribute('data-kind') === 'closed')) {
+				inputs[0].value = HOURS_DEFAULT[kind][0];
+				inputs[1].value = HOURS_DEFAULT[kind][1];
+			}
+			show(kind);
+			write();
+			if (kind !== 'closed') inputs[1].focus();
+		});
+		inputs[0].addEventListener('change', write);
+		inputs[1].addEventListener('change', write);
+	}
+
 	function makeEditable(el) {
 		el.setAttribute('contenteditable', 'true');
 		el.setAttribute('spellcheck', 'true');
@@ -175,7 +247,7 @@
 	/* Links and buttons on the page shouldn't navigate while editing. */
 	d.addEventListener('click', function (e) {
 		if (!editing) return;
-		if (e.target.closest('.smc-bar, .smc-ctrl, .smc-add, .smc-imgbtn, .smc-icon-pop')) return;
+		if (e.target.closest('.smc-bar, .smc-ctrl, .smc-add, .smc-imgbtn, .smc-icon-pop, .smc-hours, .smc-dialog-actions')) return;
 		var icon = e.target.closest('[data-field-icon]');
 		if (icon) { e.preventDefault(); openIconPicker(icon); return; }
 		if (e.target.closest('a, button')) e.preventDefault();
@@ -286,7 +358,10 @@
 	function setupList(list) {
 		items(list).forEach(addItemControls);
 		var hasSoon = !!list.querySelector('[data-field-flag="soon"]');
-		list.appendChild(makeAddButton(list, list.getAttribute('data-add-label') || (hasSoon ? 'Add team member' : 'Add'), false));
+		var addBtn = makeAddButton(list, list.getAttribute('data-add-label') || (hasSoon ? 'Add team member' : 'Add'), false);
+		/* long lists (holiday hours) keep the Add button at the top */
+		if (list.hasAttribute('data-add-top')) { addBtn.classList.add('smc-add--top'); list.insertBefore(addBtn, list.firstChild); }
+		else list.appendChild(addBtn);
 		if (hasSoon) list.appendChild(makeAddButton(list, 'Add coming-soon doctor', true));
 	}
 
@@ -311,8 +386,10 @@
 			$$('[data-field-date] input', copy).forEach(function (inp) { inp.value = ''; });
 			$$('[data-field-flag="confirmed"]', copy).forEach(function (f) { f.setAttribute('data-flag', '1'); });
 			copy.classList.remove('is-unconfirmed', 'is-past');
-			/* new cards go before the Add buttons */
-			list.insertBefore(copy, list.querySelector(':scope > .smc-add'));
+			$$('[data-field-hours]', copy).forEach(function (f) { f.setAttribute('data-val', ''); makeHoursPicker(f); }); /* new entries start as "Closed" */
+			/* new cards go before the Add buttons (or straight after a top Add button) */
+			if (list.hasAttribute('data-add-top')) list.insertBefore(copy, add.nextSibling);
+			else list.insertBefore(copy, list.querySelector(':scope > .smc-add'));
 			addItemControls(copy);
 			$$('[data-field-img]', copy).forEach(addImageButton);
 			setSoon(copy, soon);
@@ -375,7 +452,7 @@
 				var flag = item.querySelector('[data-field-flag="' + fname + '"]');
 				setFlag(item, fname, !(flag && flag.getAttribute('data-flag') === '1'));
 			}
-			else if (act === 'up' && item.previousElementSibling) list.insertBefore(item, item.previousElementSibling);
+			else if (act === 'up' && item.previousElementSibling && item.previousElementSibling.hasAttribute('data-item')) list.insertBefore(item, item.previousElementSibling);
 			else if (act === 'down' && item.nextElementSibling && item.nextElementSibling.hasAttribute('data-item')) list.insertBefore(item.nextElementSibling, item);
 			else if (act === 'del') {
 				if (items(list).length <= 1) { setStatus('At least one item is needed here.', 'err'); return; }
@@ -444,6 +521,7 @@
 				$$('[data-field-img]', it).forEach(function (f) { row[f.getAttribute('data-field-img')] = f.getAttribute('data-val') || ''; });
 				$$('[data-field-icon]', it).forEach(function (f) { row[f.getAttribute('data-field-icon')] = f.getAttribute('data-icon') || ''; });
 				$$('[data-field-flag]', it).forEach(function (f) { row[f.getAttribute('data-field-flag')] = f.getAttribute('data-flag') || ''; });
+				$$('[data-field-hours]', it).forEach(function (f) { row[f.getAttribute('data-field-hours')] = f.getAttribute('data-val') || ''; });
 				$$('[data-field-date]', it).forEach(function (f) {
 					var input = f.querySelector('input');
 					row[f.getAttribute('data-field-date')] = input ? input.value : (f.getAttribute('data-val') || '');

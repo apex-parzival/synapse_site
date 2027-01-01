@@ -157,10 +157,13 @@
 
 	/* ======================================================================
 	   Holiday hours
-	   Every confirmed closure in the "Holiday hours" list (template-parts/holidays.php)
-	   carries its dates on data attributes. From those and the regular opening hours:
-	   - a banner under the navigation appears 7 days before a closure and goes away
-	     when the clinic reopens (reduced-hours days: at the end of that day);
+	   Every confirmed entry in the "Holiday hours" list (template-parts/holidays.php):
+	   a closure, a half day or changed hours, carries its dates on data attributes.
+	   From those and the regular opening hours:
+	   - a banner under the navigation shows each entry from 7 days before it and drops it
+	     when the clinic reopens (half days / changed hours: at the end of that day);
+	     several at once become a carousel;
+	   - past entries are hidden from the list;
 	   - the line beside the opening hours shows the next closure and the reopening time;
 	   - the footer link opens the full list.
 	   Times are the clinic's (Calgary). Add ?smc-now=2026-12-05T10:00 to a page address
@@ -194,6 +197,88 @@
 		return { key: get('year') + '-' + get('month') + '-' + get('day'), mins: (parseInt(get('hour'), 10) % 24) * 60 + parseInt(get('minute'), 10) };
 	}
 
+	/* The strip under the navigation. One notice is shown as is; several become a small
+	   carousel that moves on every 6 seconds (paused while pointed at or focused, stopped
+	   once someone uses the arrows, and never automatic with reduced motion). */
+	function showBar(bar, active, describe, key) {
+		var root = document.documentElement;
+		var title = bar.getAttribute('data-title') || 'Holiday hours';
+		var many = active.length > 1;
+		var chev = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; };
+		bar.innerHTML =
+			'<div class="wrap holiday-bar__in">' +
+				'<span class="holiday-bar__ico" aria-hidden="true"><svg class="icon"><use href="#i-calendar"/></svg></span>' +
+				'<div class="holiday-bar__slides"' + (many ? ' aria-roledescription="carousel"' : '') + '>' +
+					active.map(function (it, i) {
+						return '<p class="holiday-bar__text holiday-bar__slide' + (i === 0 ? ' is-current' : '') + '"' +
+							(many ? ' role="group" aria-roledescription="slide" aria-label="' + (i + 1) + ' of ' + active.length + '"' : '') +
+							(i === 0 ? '' : ' aria-hidden="true"') + '>' +
+							'<span class="holiday-bar__title">' + escHtml(title) + '</span> ' + describe(it) + '</p>';
+					}).join('') +
+				'</div>' +
+				(many
+					? '<div class="holiday-bar__nav">' +
+						'<button type="button" class="holiday-bar__arrow" data-dir="-1" aria-label="Previous notice">' + chev('m15 18-6-6 6-6') + '</button>' +
+						'<span class="holiday-bar__count" aria-live="polite"><b>1</b>/' + active.length + '</span>' +
+						'<button type="button" class="holiday-bar__arrow" data-dir="1" aria-label="Next notice">' + chev('m9 18 6-6-6-6') + '</button>' +
+					'</div>'
+					: '') +
+				'<button type="button" class="holiday-bar__more" data-holiday-open>See all</button>' +
+				'<button type="button" class="holiday-bar__x" aria-label="Hide this notice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>' +
+			'</div>';
+		bar.setAttribute('role', 'region');
+		bar.setAttribute('aria-label', title);
+		bar.classList.toggle('holiday-bar--many', many);
+		bar.hidden = false;
+		root.classList.add('has-holiday-bar');
+		var setH = function () { root.style.setProperty('--hb', bar.offsetHeight + 'px'); };
+		setH();
+		window.addEventListener('resize', setH);
+		bar.querySelector('.holiday-bar__x').addEventListener('click', function () {
+			try { sessionStorage.setItem(key, '1'); } catch (e) {}
+			stop();
+			bar.hidden = true;
+			root.classList.remove('has-holiday-bar');
+			root.style.removeProperty('--hb');
+		});
+		if (!many) return;
+
+		var slides = bar.querySelectorAll('.holiday-bar__slide');
+		var count = bar.querySelector('.holiday-bar__count b');
+		var cur = 0, timer = 0, paused = false, manual = false;
+		var go = function (n) {
+			slides[cur].classList.remove('is-current');
+			slides[cur].setAttribute('aria-hidden', 'true');
+			cur = (n + slides.length) % slides.length;
+			slides[cur].classList.add('is-current');
+			slides[cur].removeAttribute('aria-hidden');
+			count.textContent = cur + 1;
+		};
+		function stop() { clearInterval(timer); timer = 0; }
+		var start = function () {
+			stop();
+			if (manual || reduce) return;
+			timer = setInterval(function () { if (!paused && !document.hidden) go(cur + 1); }, 6000);
+		};
+		bar.querySelectorAll('.holiday-bar__arrow').forEach(function (b) {
+			b.addEventListener('click', function () { manual = true; stop(); go(cur + parseInt(b.getAttribute('data-dir'), 10)); });
+		});
+		bar.addEventListener('pointerenter', function () { paused = true; });
+		bar.addEventListener('pointerleave', function () { paused = false; });
+		bar.addEventListener('focusin', function () { paused = true; });
+		bar.addEventListener('focusout', function () { paused = false; });
+		/* swipe on phones */
+		var sx = null;
+		bar.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, { passive: true });
+		bar.addEventListener('touchend', function (e) {
+			if (sx === null) return;
+			var dx = e.changedTouches[0].clientX - sx;
+			sx = null;
+			if (Math.abs(dx) > 40) { manual = true; stop(); go(cur + (dx < 0 ? 1 : -1)); }
+		}, { passive: true });
+		start();
+	}
+
 	function initHolidays() {
 		var root = document.documentElement, body = document.body;
 		var dialog = document.getElementById('holiday-hours');
@@ -214,7 +299,8 @@
 			var hours = (li.getAttribute('data-hours-text') || '').trim();
 			var closed = !hours || /^closed\b/i.test(hours);
 			var t = closed ? null : parseHours(hours);
-			return { start: start, end: end, name: li.getAttribute('data-name') || '', hours: hours, closed: closed, open: t ? t.open : null, close: t ? t.close : null };
+			var kind = closed ? 'closed' : /^half\b/i.test(hours) ? 'half' : 'changed';
+			return { start: start, end: end, name: li.getAttribute('data-name') || '', hours: hours, kind: kind, closed: closed, open: t ? t.open : null, close: t ? t.close : null };
 		}).filter(function (it) { return /^\d{4}-\d{2}-\d{2}$/.test(it.start); })
 			.sort(function (a, b) { return a.start < b.start ? -1 : a.start > b.start ? 1 : 0; });
 
@@ -245,8 +331,15 @@
 			return it.reopen ? 'We reopen ' + relDay(it.reopen.key) + ' at ' + fmtTime(it.reopen.mins) + '.' : '';
 		};
 		var stillGoing = function (it) {
-			if (!it.closed || !it.reopen) return now.key <= it.end;
+			/* half days / changed hours: until closing time on their last day */
+			if (!it.closed) return now.key < it.end || (now.key === it.end && (it.close === null || now.mins < it.close));
+			if (!it.reopen) return now.key <= it.end;
 			return now.key < it.reopen.key || (now.key === it.reopen.key && now.mins < it.reopen.mins);
+		};
+		var kindLabel = function (it) { return it.kind === 'half' ? 'Half day' : 'Changed hours'; };
+		/* "open 8:30 AM to 12:30 PM" from the parsed times; otherwise the text as typed */
+		var hoursText = function (it) {
+			return it.open !== null && it.close !== null ? 'open ' + fmtTime(it.open) + ' to ' + fmtTime(it.close) : escHtml(it.hours.replace(/^half[\s-]*day\s*[:,-]?\s*/i, ''));
 		};
 		var describe = function (it) {
 			var name = it.name ? ' for ' + escHtml(it.name) : '';
@@ -257,41 +350,21 @@
 				else lead = 'Closed';
 				return '<strong>' + lead + '</strong>' + name + '. ' + reopenText(it);
 			}
-			var when = now.key >= it.start && now.key <= it.end ? 'today' : (relDay(it.start) === 'tomorrow' ? 'tomorrow' : 'on ' + fmtDay(it.start));
-			return '<strong>Reduced hours ' + when + ':</strong> ' + escHtml(it.hours) + (it.name ? ' (' + escHtml(it.name) + ')' : '') + '.';
+			var multi = it.end !== it.start, when;
+			if (now.key >= it.start && now.key <= it.end) when = 'today' + (multi && it.end !== now.key ? ' to ' + fmtDay(it.end) : '');
+			else if (multi) when = 'from ' + relDay(it.start) + ' to ' + fmtDay(it.end);
+			else when = it.start === tomorrow ? 'tomorrow' : 'on ' + fmtDay(it.start);
+			return '<strong>' + kindLabel(it) + ' ' + when + ':</strong> ' + hoursText(it) + (it.name ? ' (' + escHtml(it.name) + ')' : '') + '.';
 		};
 
 		/* ---- banner under the navigation ---- */
 		var bar = document.querySelector('[data-holiday-bar]');
 		var active = items.filter(function (it) { return now.key >= addDays(it.start, -7) && stillGoing(it); });
 		if (bar && active.length) {
-			var first = active[0];
-			var key = 'smc-hb:' + first.start + ':' + first.name;
+			var key = 'smc-hb:' + active.map(function (it) { return it.start + '|' + it.hours + '|' + it.name; }).join(';');
 			var dismissed = false;
 			try { dismissed = sessionStorage.getItem(key) === '1'; } catch (e) {}
-			if (!dismissed) {
-				var title = bar.getAttribute('data-title') || 'Holiday hours';
-				bar.innerHTML =
-					'<div class="wrap holiday-bar__in">' +
-						'<span class="holiday-bar__ico" aria-hidden="true"><svg class="icon"><use href="#i-calendar"/></svg></span>' +
-						'<p class="holiday-bar__text"><span class="holiday-bar__title">' + escHtml(title) + '</span> ' + describe(first) + '</p>' +
-						'<button type="button" class="holiday-bar__more" data-holiday-open>' + (active.length > 1 ? '+' + (active.length - 1) + ' more' : 'See all') + '</button>' +
-						'<button type="button" class="holiday-bar__x" aria-label="Hide this notice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>' +
-					'</div>';
-				bar.setAttribute('role', 'region');
-				bar.setAttribute('aria-label', title);
-				bar.hidden = false;
-				root.classList.add('has-holiday-bar');
-				var setH = function () { root.style.setProperty('--hb', bar.offsetHeight + 'px'); };
-				setH();
-				window.addEventListener('resize', setH);
-				bar.querySelector('.holiday-bar__x').addEventListener('click', function () {
-					try { sessionStorage.setItem(key, '1'); } catch (e) {}
-					bar.hidden = true;
-					root.classList.remove('has-holiday-bar');
-					root.style.removeProperty('--hb');
-				});
-			}
+			if (!dismissed) showBar(bar, active, describe, key);
 		}
 
 		/* ---- today: closed for a holiday ---- */
@@ -303,6 +376,18 @@
 				el.classList.remove('is-open');
 			});
 			document.querySelectorAll('[data-hours]').forEach(function (li) { li.classList.remove('is-open'); });
+		} else {
+			/* ---- today: a half day or changed hours ---- */
+			var special = reducedOn(now.key);
+			if (special && special.open !== null) {
+				var openToday = now.mins >= special.open && now.mins < special.close;
+				document.querySelectorAll('[data-status]').forEach(function (el) {
+					var txt = el.querySelector('.txt');
+					if (txt) txt.textContent = kindLabel(special) + ' today: ' + fmtTime(special.open) + ' to ' + fmtTime(special.close);
+					el.classList.toggle('is-open', openToday);
+				});
+				document.querySelectorAll('[data-hours]').forEach(function (li) { if (!openToday) li.classList.remove('is-open'); });
+			}
 		}
 
 		/* ---- next closure, beside the opening hours ---- */
@@ -318,7 +403,8 @@
 					: '<strong>Next closure:</strong> ' + fmtDay(next.start) + (next.end !== next.start ? ' to ' + fmtDay(next.end) : '') + (next.name ? ' (' + escHtml(next.name) + ')' : '') + '. ';
 				if (next.reopen) text += 'Reopens ' + relDay(next.reopen.key) + ' at ' + fmtTime(next.reopen.mins) + '.';
 			} else {
-				text = '<strong>Holiday hours:</strong> ' + fmtDay(next.start) + ', ' + escHtml(next.hours) + (next.name ? ' (' + escHtml(next.name) + ')' : '') + '.';
+				var on = now.key >= next.start ? 'Today' : fmtDay(next.start);
+				text = '<strong>' + kindLabel(next) + ':</strong> ' + on + (next.end !== next.start ? ' to ' + fmtDay(next.end) : '') + ', ' + hoursText(next) + (next.name ? ' (' + escHtml(next.name) + ')' : '') + '.';
 			}
 			el.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg><span>' + text + ' <a href="#holiday-hours" data-holiday-open>See all holiday hours</a></span>';
 			el.hidden = false;
@@ -327,9 +413,30 @@
 		/* ---- the full list (dialog) ---- */
 		if (!dialog) return;
 		var list = dialog.querySelector('.holiday-list');
+		/* Only what's still to come is listed: past holidays and hour changes are hidden
+		   (staff can show them again with the button above the list). */
+		if (list && staffView) {
+			var pastCount = list.querySelectorAll('[data-holiday].is-past').length;
+			if (pastCount) {
+				var tg = document.createElement('button');
+				tg.type = 'button';
+				tg.className = 'hol-past-toggle';
+				var label = function () { tg.textContent = (list.classList.contains('show-past') ? 'Hide ' : 'Show ') + pastCount + ' past ' + (pastCount === 1 ? 'entry' : 'entries'); };
+				label();
+				tg.addEventListener('click', function (e) { e.preventDefault(); list.classList.toggle('show-past'); label(); });
+				list.parentNode.insertBefore(tg, list);
+			}
+		}
 		if (list && !staffView) {
 			var year = '';
-			Array.prototype.slice.call(list.querySelectorAll('[data-holiday]')).forEach(function (li) {
+			var upcomingRows = Array.prototype.slice.call(list.querySelectorAll('[data-holiday]:not(.is-past)'));
+			if (!upcomingRows.length) {
+				var none = document.createElement('li');
+				none.className = 'hol-none';
+				none.textContent = 'No upcoming holiday hours. We’re open our regular hours.';
+				list.appendChild(none);
+			}
+			upcomingRows.forEach(function (li) {
 				var y = (li.getAttribute('data-start') || '').slice(0, 4);
 				if (y && y !== year) {
 					year = y;
@@ -344,12 +451,7 @@
 		var open = function () {
 			if (dialog.open) return;
 			if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
-			var upcoming = list && list.querySelector('[data-holiday]:not(.is-past)');
-			if (upcoming && list && !staffView) {
-				/* bring the next holiday into view, just below the sticky year heading */
-				var yr = list.querySelector('.hol-year');
-				list.scrollTop = Math.max(0, upcoming.offsetTop - list.offsetTop - (yr ? yr.offsetHeight : 0) - 4);
-			}
+			if (list) list.scrollTop = 0; /* past entries are hidden, so the next one is at the top */
 		};
 		var close = function () { if (typeof dialog.close === 'function') dialog.close(); else dialog.removeAttribute('open'); };
 		document.addEventListener('click', function (e) {

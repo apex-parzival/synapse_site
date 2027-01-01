@@ -163,6 +163,32 @@
 .smc-ctrl .smc-flag-toggle.is-on { background: var(--teal); color: var(--ink); }
 .smc-ctrl .smc-flag-toggle.is-on svg { opacity: 1; }
 .holiday-dialog .smc-add { margin: 12px 0 4px; }
+.holiday-dialog .smc-add--top { margin: 4px 0 10px; }
+
+/* Hours of a holiday entry: Closed / Half day / Changed hours + times */
+.smc-editing .hol { grid-template-columns: 1fr; grid-template-areas: "when" "name" "hours"; row-gap: 8px; }
+.smc-editing .hol .hol-hours[data-field-hours] { justify-self: stretch; padding: 0; background: none; border-radius: 0; font-weight: 600; }
+.smc-hours { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.smc-hours__seg { display: inline-flex; padding: 3px; border-radius: 999px; background: #eef2f7; }
+.smc-hours__seg button {
+	padding: 7px 14px; border-radius: 999px;
+	font: 700 13px/1 var(--f-body); color: var(--muted);
+	transition: background-color .2s, color .2s, box-shadow .2s;
+}
+.smc-hours__seg button:hover { color: var(--ink); }
+.smc-hours__seg button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 2px 8px rgba(7, 26, 51, .14); }
+.smc-hours[data-kind="closed"] .smc-hours__seg [data-kind="closed"][aria-pressed="true"] { color: #b4321f; }
+.smc-hours[data-kind="half"] .smc-hours__seg [data-kind="half"][aria-pressed="true"] { color: #0b6b5e; }
+.smc-hours[data-kind="changed"] .smc-hours__seg [data-kind="changed"][aria-pressed="true"] { color: #8a5a00; }
+.smc-hours__times { display: inline-flex; flex-wrap: wrap; gap: 8px 12px; }
+.smc-hours[data-kind="closed"] .smc-hours__times { display: none; }
+.smc-hours__times label { display: inline-flex; align-items: center; gap: 6px; font: 700 12px/1 var(--f-body); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.smc-hours__times input {
+	padding: 6px 8px; border: 1.5px solid rgba(34, 195, 176, .6); border-radius: 10px;
+	font: 600 14px/1.2 var(--f-body); color: var(--ink); background: #fff; text-transform: none; letter-spacing: 0;
+}
+.smc-hours__times input:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(34, 195, 176, .2); }
+.smc-hours.is-invalid .smc-hours__times input { border-color: #d9472f; box-shadow: 0 0 0 3px rgba(217, 71, 47, .15); }
 
 .smc-dialog-actions {
 	display: flex; justify-content: flex-end; gap: 10px;
