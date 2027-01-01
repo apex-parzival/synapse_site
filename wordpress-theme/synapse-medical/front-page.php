@@ -145,6 +145,39 @@ $about    = smc_about_url();
 		</div>
 	</section>
 
+	<?php
+	/* Gallery preview: the first 6 photos, with a button to the full Gallery page */
+	$gallery = smc_gallery_photos();
+	if ( $gallery || smc_can_edit() ) :
+		$shown = array_slice( $gallery, 0, 6 );
+		?>
+	<section class="section on-light gallery-preview" id="gallery" aria-labelledby="gal-title">
+		<div class="wrap">
+			<div class="gallery-head">
+				<div>
+					<h2 id="gal-title" data-reveal<?php smc_e( 'gallery.title' ); ?>><?php smc_t( 'gallery.title' ); ?></h2>
+					<p class="lead" data-reveal<?php smc_e( 'gallery.text' ); ?>><?php smc_t( 'gallery.text' ); ?></p>
+				</div>
+				<div data-reveal><a class="btn btn--dark" href="<?php echo esc_url( smc_gallery_url() ); ?>" data-magnetic><span<?php smc_e( 'gallery.button' ); ?>><?php smc_t( 'gallery.button' ); ?></span> <span class="btn-ico"><?php smc_icon( 'arrow' ); ?></span></a></div>
+			</div>
+			<?php if ( $shown ) : ?>
+				<ul class="gallery-mosaic gallery-mosaic--n<?php echo (int) count( $shown ); ?>" data-gallery data-stagger="80">
+					<?php foreach ( $shown as $g ) : ?>
+						<li class="gal-item" data-reveal>
+							<a class="gal-link" href="<?php echo esc_url( smc_img( $g['photo'] ) ); ?>" data-gallery-item>
+								<img src="<?php echo esc_url( smc_img( $g['photo'] ) ); ?>" alt="<?php echo esc_attr( smc_plain_str( $g['caption'] ) ); ?>" loading="lazy">
+							</a>
+						</li>
+					<?php endforeach; ?>
+				</ul>
+			<?php endif; ?>
+			<?php if ( smc_can_edit() ) : ?>
+				<p class="gallery-staff-note">To add, remove, reorder or caption photos, open the <a href="<?php echo esc_url( smc_gallery_url() ); ?>">Gallery page</a> and press <strong>Edit page</strong>.<?php echo $shown ? '' : ' This section stays hidden from visitors until the first photo is added.'; ?></p>
+			<?php endif; ?>
+		</div>
+	</section>
+	<?php endif; ?>
+
 	<?php get_template_part( 'template-parts/contact' ); ?>
 
 <?php

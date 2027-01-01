@@ -27,7 +27,7 @@ function smc_fonts_url() {
 }
 
 function smc_is_designed_page() {
-	return is_front_page() || smc_is_about();
+	return is_front_page() || smc_is_about() || smc_is_gallery();
 }
 
 add_action(

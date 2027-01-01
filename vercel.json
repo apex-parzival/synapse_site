@@ -24,6 +24,14 @@
 			"destination": "/api/page?p=about"
 		},
 		{
+			"source": "/gallery",
+			"destination": "/api/page?p=gallery"
+		},
+		{
+			"source": "/gallery/",
+			"destination": "/api/page?p=gallery"
+		},
+		{
 			"source": "/staff-login",
 			"destination": "/api/staff-login"
 		},

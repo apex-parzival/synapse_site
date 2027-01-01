@@ -21,6 +21,7 @@
 			<ul class="nav-links">
 				<li><a href="<?php echo esc_url( home_url( '/' ) ); ?>"<?php echo is_front_page() ? ' aria-current="page"' : ''; ?><?php smc_e( 'nav.home' ); ?>><?php smc_t( 'nav.home' ); ?></a></li>
 				<li><a href="<?php echo esc_url( smc_about_url() ); ?>"<?php echo smc_is_about() ? ' aria-current="page"' : ''; ?><?php smc_e( 'nav.about' ); ?>><?php smc_t( 'nav.about' ); ?></a></li>
+				<li><a href="<?php echo esc_url( smc_gallery_url() ); ?>"<?php echo smc_is_gallery() ? ' aria-current="page"' : ''; ?><?php smc_e( 'nav.gallery' ); ?>><?php smc_t( 'nav.gallery' ); ?></a></li>
 				<?php if ( is_user_logged_in() ) : ?>
 					<li><a class="nav-staff" href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>" aria-label="Log out"><svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg><span>Log out</span></a></li>
 				<?php else : ?>

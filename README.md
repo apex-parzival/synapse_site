@@ -80,7 +80,7 @@ Then open http://localhost:3000. Saved content and photos go to `.data/`, which 
 
 ## How it's built
 
-- `api/page.js`: renders Home (`/`) and About us (`/about-us`) with the current content (`lib/render.js` is a port of the theme's PHP templates).
+- `api/page.js`: renders Home (`/`), About us (`/about-us`) and Gallery (`/gallery`) with the current content (`lib/render.js` is a port of the theme's PHP templates).
 - `api/staff-login.js`, `api/logout.js`: the single staff login, using a signed, HTTP-only session cookie.
 - `api/save.js`, `api/upload.js`, `api/export.js`: save/undo, photo upload and export for the on-page editor. These are protected by the session and a per-session token.
 - `lib/store.js`: Vercel Blob storage. Each save is a new version; the last 15 are kept for **Undo last save**.

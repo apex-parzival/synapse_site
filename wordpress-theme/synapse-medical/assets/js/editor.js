@@ -270,6 +270,7 @@
 		/* a background photo sits behind the card's content: put the button on the card */
 		if (host.classList.contains('bg')) { host = host.parentElement; extra = ' smc-imgbtn--bottom'; }
 		if (host.classList.contains('arch')) extra = ' smc-imgbtn--bottom'; /* the arch's round top would clip it */
+		if (host.classList.contains('gal-link')) extra = ' smc-imgbtn--bottom'; /* gallery: the move/remove buttons use the top */
 		if (host.getBoundingClientRect().width < 140) extra += ' smc-imgbtn--mini';
 		if (getComputedStyle(host).position === 'static') host.classList.add('smc-img-host');
 		if (host.querySelector(':scope > .smc-imgbtn')) return;
@@ -311,6 +312,8 @@
 			img.setAttribute('data-val', url);
 			var bg = img.closest('.bg'); /* a card's photo background that was empty */
 			if (bg) { bg.classList.remove('is-empty'); if (bg.parentElement) bg.parentElement.classList.add('has-photo'); }
+			var gi = img.closest('.gal-item'); /* a gallery slot that was empty */
+			if (gi) { gi.classList.remove('is-empty'); gi.querySelector('.gal-link').href = url; }
 			markChanged(img);
 		});
 		frame.open();
@@ -401,6 +404,7 @@
 			$$('[data-field-date] input', copy).forEach(function (inp) { inp.value = ''; });
 			$$('[data-field-flag="confirmed"]', copy).forEach(function (f) { f.setAttribute('data-flag', '1'); });
 			copy.classList.remove('is-unconfirmed', 'is-past');
+			if (copy.classList.contains('gal-item')) copy.classList.add('is-empty'); /* a new gallery slot waits for its photo */
 			$$('[data-field-hours]', copy).forEach(function (f) { f.setAttribute('data-val', ''); makeHoursPicker(f); }); /* new entries start as "Closed" */
 			/* new cards go before the Add buttons (or straight after a top Add button) */
 			if (list.hasAttribute('data-add-top')) list.insertBefore(copy, add.nextSibling);
@@ -470,7 +474,8 @@
 			else if (act === 'up' && item.previousElementSibling && item.previousElementSibling.hasAttribute('data-item')) list.insertBefore(item, item.previousElementSibling);
 			else if (act === 'down' && item.nextElementSibling && item.nextElementSibling.hasAttribute('data-item')) list.insertBefore(item.nextElementSibling, item);
 			else if (act === 'del') {
-				if (items(list).length <= 1) { setStatus('At least one item is needed here.', 'err'); return; }
+				var last = items(list).length <= 1;
+				if (last && !list.hasAttribute('data-allow-empty')) { setStatus('At least one item is needed here.', 'err'); return; }
 				if (!item.classList.contains('smc-confirm-del')) {
 					item.classList.add('smc-confirm-del');
 					b.title = 'Click again to remove';
@@ -478,7 +483,15 @@
 					setTimeout(function () { item.classList.remove('smc-confirm-del'); }, 3000);
 					return;
 				}
-				item.remove();
+				if (last) {
+					/* e.g. the gallery: removing the last photo leaves an empty slot to add from */
+					item.classList.remove('smc-confirm-del');
+					$$('[data-field]', item).forEach(function (f) { f.innerHTML = ''; });
+					$$('[data-field-img]', item).forEach(function (im) { im.src = C.placeholder; im.setAttribute('data-val', ''); im.alt = ''; });
+					item.classList.add('is-empty');
+				} else {
+					item.remove();
+				}
 			}
 			relayout(list);
 			changedLists[list.getAttribute('data-edit-list')] = true;

@@ -78,6 +78,23 @@ on **Saturday, December 5, 2026 ("National holiday")**. Delete the test entry wh
 **To preview another date,** add `?smc-now=2026-12-05T10:00` to any page address (any date and
 time, clinic time). Nothing is changed; it only shows what visitors would see then.
 
+## Gallery
+
+- **Home page:** a "Gallery" section above *Connect with us* shows the first 6 photos as a mosaic,
+  with a **View gallery** button. It stays hidden until the gallery has at least one photo.
+- **Gallery page** (new menu tab between *About us* and *Staff login*, and in the footer menu):
+  all photos in a grid, with optional captions.
+- **Tap or click any photo** to see it full screen. Use the arrows, the ← → keys or a swipe to
+  move between photos, and Esc, × or a click outside the photo to close.
+- The theme **creates the "Gallery" page by itself** the first time it runs (an empty page with
+  the slug `gallery`; its layout comes from the theme). If you ever delete it, create a page
+  called *Gallery* with the slug `gallery` again.
+
+**To add photos:** Staff login → open the **Gallery** page → **Edit page** → **Add photo**, then
+**Change photo** on the new slot to pick or upload a photo. Click under a photo to type a caption
+(optional). Use the arrows on each photo to change the order (the first 6 are the ones on the
+Home page) and the bin to remove one. Press **Save changes**.
+
 ## "Save our contact" QR code
 
 There's a QR code in the Home page hero (where the heartbeat card used to be) and another at the

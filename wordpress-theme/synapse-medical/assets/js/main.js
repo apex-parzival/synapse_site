@@ -151,6 +151,9 @@
 		/* ---------- "Save our contact": QR code + Add to contacts ---------- */
 		try { initVcard(); } catch (err) { if (window.console) console.warn('[contact card]', err && err.message); }
 
+		/* ---------- Gallery: tap a photo to see it full screen ---------- */
+		try { initGallery(); } catch (err) { if (window.console) console.warn('[gallery]', err && err.message); }
+
 		/* ---------- Neural "synapse" network in the hero ---------- */
 		$$('canvas.hero-net').forEach(initNet);
 	});
@@ -263,6 +266,83 @@
 			bar.hidden = true;
 			root.classList.remove('has-holiday-bar');
 			root.style.removeProperty('--hb');
+		});
+	}
+
+	/* ======================================================================
+	   Gallery viewer
+	   Each photo is a link to the full-size image (so it still works without JS).
+	   With JS it opens in a full-screen viewer: arrows / ← → keys / swipe to move,
+	   Esc, the × or a click outside the photo to close.
+	   ====================================================================== */
+	function initGallery() {
+		if (!document.querySelector('[data-gallery]')) return;
+		var dlg = null, img, cap, count, prevB, nextB, set = [], cur = 0, back = null;
+		var btn = function (cls, label, path) {
+			return '<button type="button" class="lightbox__' + cls + '" aria-label="' + label + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"/></svg></button>';
+		};
+		function build() {
+			dlg = document.createElement('dialog');
+			dlg.className = 'lightbox';
+			dlg.setAttribute('aria-label', 'Photo viewer');
+			dlg.innerHTML =
+				'<figure class="lightbox__fig"><img class="lightbox__img" alt=""><figcaption class="lightbox__cap"></figcaption></figure>' +
+				'<span class="lightbox__count" aria-live="polite"></span>' +
+				btn('close', 'Close', 'M18 6 6 18M6 6l12 12') +
+				btn('prev', 'Previous photo', 'm15 18-6-6 6-6') +
+				btn('next', 'Next photo', 'm9 18 6-6-6-6');
+			document.body.appendChild(dlg);
+			img = dlg.querySelector('.lightbox__img');
+			cap = dlg.querySelector('.lightbox__cap');
+			count = dlg.querySelector('.lightbox__count');
+			prevB = dlg.querySelector('.lightbox__prev');
+			nextB = dlg.querySelector('.lightbox__next');
+			prevB.addEventListener('click', function () { show(cur - 1); });
+			nextB.addEventListener('click', function () { show(cur + 1); });
+			dlg.querySelector('.lightbox__close').addEventListener('click', close);
+			dlg.addEventListener('click', function (e) { if (e.target === dlg || e.target.classList.contains('lightbox__fig')) close(); });
+			dlg.addEventListener('keydown', function (e) {
+				if (e.key === 'ArrowLeft') { e.preventDefault(); show(cur - 1); }
+				else if (e.key === 'ArrowRight') { e.preventDefault(); show(cur + 1); }
+			});
+			dlg.addEventListener('close', function () { document.documentElement.classList.remove('has-lightbox'); if (back && back.focus) back.focus(); });
+			var sx = null;
+			dlg.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, { passive: true });
+			dlg.addEventListener('touchend', function (e) {
+				if (sx === null) return;
+				var dx = e.changedTouches[0].clientX - sx;
+				sx = null;
+				if (Math.abs(dx) > 45) show(cur + (dx < 0 ? 1 : -1));
+			}, { passive: true });
+		}
+		function show(i) {
+			cur = (i + set.length) % set.length;
+			var a = set[cur], im = a.querySelector('img');
+			var text = im ? im.getAttribute('alt') || '' : '';
+			dlg.classList.remove('is-shown');
+			img.onload = function () { dlg.classList.add('is-shown'); };
+			img.src = a.getAttribute('href');
+			img.alt = text;
+			if (img.complete) dlg.classList.add('is-shown');
+			cap.textContent = text;
+			cap.hidden = !text;
+			count.textContent = set.length > 1 ? (cur + 1) + ' / ' + set.length : '';
+			prevB.hidden = nextB.hidden = set.length < 2;
+			/* load the neighbours so moving on is instant */
+			[cur + 1, cur - 1].forEach(function (n) { var x = set[(n + set.length) % set.length]; if (x) (new Image()).src = x.getAttribute('href'); });
+		}
+		function close() { if (dlg && dlg.open) dlg.close(); }
+		document.addEventListener('click', function (e) {
+			var a = e.target.closest && e.target.closest('[data-gallery-item]');
+			if (!a || document.body.classList.contains('smc-editing')) return;
+			e.preventDefault();
+			if (!dlg) build();
+			var group = a.closest('[data-gallery]');
+			set = Array.prototype.slice.call(group.querySelectorAll('[data-gallery-item]')).filter(function (x) { return !x.closest('.is-empty'); });
+			back = a;
+			show(Math.max(0, set.indexOf(a)));
+			if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+			document.documentElement.classList.add('has-lightbox');
 		});
 	}
 

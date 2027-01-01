@@ -210,3 +210,9 @@
 .smc-imgbtn--remove { bottom: 62px; }
 .smc-imgbtn--remove:hover { background: #ffe9e6; color: #b4321f; }
 .tile-card:not(.has-photo) > .smc-imgbtn--remove { display: none; }
+
+/* Gallery in edit mode */
+.smc-editing .gal-link::after { display: none; }
+.smc-editing .gal-item.is-empty .gal-link { outline: 2px dashed rgba(34, 195, 176, .7); outline-offset: -2px; background: #f2f7f7; }
+.smc-editing .gal-item.is-empty .gal-link img { object-fit: contain; padding: 18%; opacity: .6; }
+.smc-editing .gal-cap { min-height: 1.5em; }

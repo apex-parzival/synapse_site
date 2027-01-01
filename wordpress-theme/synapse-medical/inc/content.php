@@ -30,6 +30,7 @@ function smc_schema() {
 		'nav.home'             => $text( 'Home' ),
 		'nav.about'            => $text( 'About us' ),
 		'nav.staff'            => $text( 'Staff login' ),
+		'nav.gallery'          => $text( 'Gallery' ),
 
 		/* Home: hero */
 		'home.hero.title1'     => $text( 'Dedicated to' ),
@@ -184,6 +185,16 @@ function smc_schema() {
 				array( 'name' => 'Remembrance Day', 'start' => '2028-11-11', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
 				array( 'name' => 'Christmas Day', 'start' => '2028-12-25', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
 			)
+		),
+
+		/* Gallery: preview of the first 6 photos on Home + the full Gallery page */
+		'gallery.title'        => $text( 'Gallery' ),
+		'gallery.text'         => $text( 'A look inside Synapse Medical Centre.' ),
+		'gallery.button'       => $text( 'View gallery' ),
+		'gallery.empty'        => $text( 'Photos coming soon.' ),
+		'gallery.items'        => $list(
+			array( 'photo' => 'image', 'caption' => 'text' ),
+			array()
 		),
 
 		/* Footer */
@@ -452,6 +463,56 @@ function smc_about_url() {
 function smc_is_about() {
 	return is_page( 'about-us' );
 }
+
+/* ---------- Gallery ---------- */
+
+function smc_gallery_url() {
+	$p = get_page_by_path( 'gallery' );
+	return $p ? get_permalink( $p ) : home_url( '/gallery/' );
+}
+
+function smc_is_gallery() {
+	return is_page( 'gallery' );
+}
+
+/** Gallery photos that have a picture (rows without one are skipped). */
+function smc_gallery_photos() {
+	return array_values(
+		array_filter(
+			smc_list( 'gallery.items' ),
+			function ( $g ) {
+				return '' !== trim( (string) $g['photo'] );
+			}
+		)
+	);
+}
+
+/**
+ * The Gallery page is a normal WordPress page with the slug "gallery" (its layout comes
+ * from page-gallery.php). Create it once if it doesn't exist yet, so the menu link works
+ * right after the theme is switched on.
+ */
+function smc_ensure_gallery_page() {
+	if ( get_option( 'smc_gallery_page_done' ) ) {
+		return;
+	}
+	if ( ! get_page_by_path( 'gallery' ) ) {
+		$id = wp_insert_post(
+			array(
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+				'post_title'  => 'Gallery',
+				'post_name'   => 'gallery',
+			)
+		);
+		if ( ! $id || is_wp_error( $id ) ) {
+			return; /* try again on the next visit */
+		}
+	}
+	update_option( 'smc_gallery_page_done', 1, false );
+}
+add_action( 'after_switch_theme', 'smc_ensure_gallery_page' );
+add_action( 'init', 'smc_ensure_gallery_page' );
 
 /** Layout class for an expertise card (first = photo card, last fills the row). */
 function smc_bento_class( $i, $n ) {

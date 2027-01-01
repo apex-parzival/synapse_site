@@ -1,4 +1,4 @@
-// Renders the Home and About us pages with the current content.
+// Renders the Home, About us and Gallery pages with the current content.
 import { render } from '../lib/render.js';
 import { loadContent } from '../lib/store.js';
 import { session, csrfFor, staffUser } from '../lib/auth.js';
@@ -6,7 +6,8 @@ import { ICONS } from '../lib/schema.js';
 
 export async function GET(req) {
 	const url = new URL(req.url);
-	const page = url.searchParams.get('p') === 'about' ? 'about' : 'home';
+	const p = url.searchParams.get('p');
+	const page = p === 'about' || p === 'gallery' ? p : 'home';
 	const tok = session(req);
 	let content = { data: {}, history: 0 };
 	let note = '';

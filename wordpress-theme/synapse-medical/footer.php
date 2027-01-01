@@ -12,6 +12,7 @@
 				<ul class="footer-links">
 					<li><a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php smc_icon( 'arrow' ); ?><?php smc_t( 'nav.home' ); ?></a></li>
 					<li><a href="<?php echo esc_url( smc_about_url() ); ?>"><?php smc_icon( 'arrow' ); ?><?php smc_t( 'nav.about' ); ?></a></li>
+					<li><a href="<?php echo esc_url( smc_gallery_url() ); ?>"><?php smc_icon( 'arrow' ); ?><?php smc_t( 'nav.gallery' ); ?></a></li>
 					<li><a href="#holiday-hours" data-holiday-open><?php smc_icon( 'calendar' ); ?><?php smc_t( 'holidays.title' ); ?></a></li>
 				</ul>
 			</div>
