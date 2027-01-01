@@ -363,6 +363,21 @@
 		if (list.hasAttribute('data-add-top')) { addBtn.classList.add('smc-add--top'); list.insertBefore(addBtn, list.firstChild); }
 		else list.appendChild(addBtn);
 		if (hasSoon) list.appendChild(makeAddButton(list, 'Add coming-soon doctor', true));
+		/* Under the regular opening hours: a shortcut to one-off changes, so nobody adds a
+		   holiday as a weekly row by mistake. */
+		if (list.getAttribute('data-edit-list') === 'contact.hours' && d.getElementById('holiday-hours')) {
+			var hb = d.createElement('button');
+			hb.type = 'button';
+			hb.className = 'smc-add smc-add--holiday';
+			hb.title = 'For one-off days. The rows above are the regular weekly hours.';
+			hb.innerHTML = svg('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>') + '<span>Holiday, half day or changed hours</span>';
+			hb.addEventListener('click', function (e) {
+				e.preventDefault();
+				var dl = d.getElementById('holiday-hours');
+				if (dl && !dl.open) { if (dl.showModal) dl.showModal(); else dl.setAttribute('open', ''); }
+			});
+			list.appendChild(hb);
+		}
 	}
 
 	function makeAddButton(list, label, soon) {
@@ -516,18 +531,22 @@
 			var list = d.querySelector('[data-edit-list="' + key + '"]');
 			if (!list) return;
 			out[key] = items(list).map(function (it) {
-				var row = {};
-				$$('[data-field]', it).forEach(function (f) { row[f.getAttribute('data-field')] = cleanHTML(f); });
-				$$('[data-field-img]', it).forEach(function (f) { row[f.getAttribute('data-field-img')] = f.getAttribute('data-val') || ''; });
+				var row = {}, filled = false;
+				var note = function (v) { if (String(v || '').replace(/<[^>]*>|&nbsp;/g, '').trim()) filled = true; return v; };
+				$$('[data-field]', it).forEach(function (f) { row[f.getAttribute('data-field')] = note(cleanHTML(f)); });
+				$$('[data-field-img]', it).forEach(function (f) { row[f.getAttribute('data-field-img')] = note(f.getAttribute('data-val') || ''); });
 				$$('[data-field-icon]', it).forEach(function (f) { row[f.getAttribute('data-field-icon')] = f.getAttribute('data-icon') || ''; });
 				$$('[data-field-flag]', it).forEach(function (f) { row[f.getAttribute('data-field-flag')] = f.getAttribute('data-flag') || ''; });
-				$$('[data-field-hours]', it).forEach(function (f) { row[f.getAttribute('data-field-hours')] = f.getAttribute('data-val') || ''; });
+				$$('[data-field-hours]', it).forEach(function (f) { row[f.getAttribute('data-field-hours')] = note(f.getAttribute('data-val') || ''); });
 				$$('[data-field-date]', it).forEach(function (f) {
 					var input = f.querySelector('input');
-					row[f.getAttribute('data-field-date')] = input ? input.value : (f.getAttribute('data-val') || '');
+					row[f.getAttribute('data-field-date')] = note(input ? input.value : (f.getAttribute('data-val') || ''));
 				});
-				return row;
+				return filled ? row : null;
 			});
+			/* rows left completely empty (e.g. "Add" clicked by mistake) aren't saved */
+			var kept = out[key].filter(function (r) { return r; });
+			out[key] = kept.length ? kept : out[key].map(function (r) { return r || {}; });
 		});
 		return out;
 	}

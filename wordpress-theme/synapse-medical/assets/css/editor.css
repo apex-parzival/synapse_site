@@ -116,7 +116,17 @@
 .smc-ctrl svg { width: 16px; height: 16px; }
 .smc-confirm-del { outline: 3px solid #ff7a6b; outline-offset: 4px; }
 .person .smc-ctrl { top: 10px; right: 10px; }
-.hours li .smc-ctrl { top: 50%; right: auto; left: calc(100% + 8px); transform: translateY(-50%); }
+/* opening-hours rows: buttons sit inside the row on the right (the card clips anything
+   outside it) and the row's text makes room for them */
+.hours li .smc-ctrl { top: 50%; right: 8px; left: auto; transform: translateY(-50%); padding: 2px; border-radius: 10px; }
+.hours li .smc-ctrl button { width: 26px; height: 26px; border-radius: 8px; }
+.smc-editing .hours li { padding-right: 106px; }
+@media (max-width: 600px) {
+	.hours li .smc-ctrl [data-do="up"], .hours li .smc-ctrl [data-do="down"] { display: none; }
+	.smc-editing .hours li { padding-right: 50px; }
+}
+.smc-add--holiday { border-style: dotted; border-color: rgba(255, 212, 121, .6) !important; background: rgba(255, 212, 121, .08) !important; color: #ffd479 !important; }
+.smc-add--holiday:hover { background: rgba(255, 212, 121, .16) !important; }
 
 .smc-add {
 	grid-column: 1 / -1;
@@ -135,7 +145,6 @@
 @media (max-width: 720px) {
 	.smc-bar { bottom: 10px; border-radius: 18px; }
 	.smc-bar-hint, .smc-bar-hi { display: none; }
-	.hours li .smc-ctrl { left: auto; right: -6px; top: -14px; transform: none; }
 }
 
 .smc-editing .ecg path, .smc-editing .ecg-wide path, .smc-editing .trust-ecg path { animation: none; stroke-dashoffset: 0; }
