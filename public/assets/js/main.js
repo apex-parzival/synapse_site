@@ -162,7 +162,7 @@
 	   From those and the regular opening hours:
 	   - a banner under the navigation shows each entry from 7 days before it and drops it
 	     when the clinic reopens (half days / changed hours: at the end of that day);
-	     several at once become a carousel;
+	     several at once scroll from right to left like a news ticker;
 	   - past entries are hidden from the list;
 	   - the line beside the opening hours shows the next closure and the reopening time;
 	   - the footer link opens the full list.
@@ -197,86 +197,73 @@
 		return { key: get('year') + '-' + get('month') + '-' + get('day'), mins: (parseInt(get('hour'), 10) % 24) * 60 + parseInt(get('minute'), 10) };
 	}
 
-	/* The strip under the navigation. One notice is shown as is; several become a small
-	   carousel that moves on every 6 seconds (paused while pointed at or focused, stopped
-	   once someone uses the arrows, and never automatic with reduced motion). */
+	/* The strip under the navigation. When there are several notices (or one that doesn't
+	   fit), they scroll from right to left like a news ticker, looping seamlessly. It pauses
+	   while pointed at or focused, and has a pause button. With reduced motion it doesn't
+	   move; the notices can be scrolled sideways instead. */
 	function showBar(bar, active, describe, key) {
 		var root = document.documentElement;
 		var title = bar.getAttribute('data-title') || 'Holiday hours';
-		var many = active.length > 1;
-		var chev = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; };
+		var sep = '<span class="holiday-bar__sep" aria-hidden="true"></span>';
+		var group = function (hidden) {
+			return '<span class="holiday-bar__group"' + (hidden ? ' aria-hidden="true"' : '') + '>' +
+				active.map(function (it) { return '<span class="holiday-bar__item">' + describe(it) + '</span>'; }).join(sep) + sep +
+				'</span>';
+		};
+		var pauseIco = '<svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5Z"/></svg>';
 		bar.innerHTML =
 			'<div class="wrap holiday-bar__in">' +
 				'<span class="holiday-bar__ico" aria-hidden="true"><svg class="icon"><use href="#i-calendar"/></svg></span>' +
-				'<div class="holiday-bar__slides"' + (many ? ' aria-roledescription="carousel"' : '') + '>' +
-					active.map(function (it, i) {
-						return '<p class="holiday-bar__text holiday-bar__slide' + (i === 0 ? ' is-current' : '') + '"' +
-							(many ? ' role="group" aria-roledescription="slide" aria-label="' + (i + 1) + ' of ' + active.length + '"' : '') +
-							(i === 0 ? '' : ' aria-hidden="true"') + '>' +
-							'<span class="holiday-bar__title">' + escHtml(title) + '</span> ' + describe(it) + '</p>';
-					}).join('') +
-				'</div>' +
-				(many
-					? '<div class="holiday-bar__nav">' +
-						'<button type="button" class="holiday-bar__arrow" data-dir="-1" aria-label="Previous notice">' + chev('m15 18-6-6 6-6') + '</button>' +
-						'<span class="holiday-bar__count" aria-live="polite"><b>1</b>/' + active.length + '</span>' +
-						'<button type="button" class="holiday-bar__arrow" data-dir="1" aria-label="Next notice">' + chev('m9 18 6-6-6-6') + '</button>' +
-					'</div>'
-					: '') +
+				'<span class="holiday-bar__title">' + escHtml(title) + '</span>' +
+				'<div class="holiday-bar__ticker"><div class="holiday-bar__track">' + group(false) + '</div></div>' +
+				'<button type="button" class="holiday-bar__pause" aria-label="Pause" aria-pressed="false" hidden>' + pauseIco + '</button>' +
 				'<button type="button" class="holiday-bar__more" data-holiday-open>See all</button>' +
 				'<button type="button" class="holiday-bar__x" aria-label="Hide this notice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>' +
 			'</div>';
 		bar.setAttribute('role', 'region');
 		bar.setAttribute('aria-label', title);
-		bar.classList.toggle('holiday-bar--many', many);
 		bar.hidden = false;
 		root.classList.add('has-holiday-bar');
-		var setH = function () { root.style.setProperty('--hb', bar.offsetHeight + 'px'); };
-		setH();
-		window.addEventListener('resize', setH);
+
+		var ticker = bar.querySelector('.holiday-bar__ticker');
+		var track = bar.querySelector('.holiday-bar__track');
+		var pauseBtn = bar.querySelector('.holiday-bar__pause');
+		/* Decide whether it needs to move, and at what speed (about 55 px a second). */
+		var layout = function () {
+			var first = track.firstElementChild;
+			var moving = active.length > 1 || first.scrollWidth > ticker.clientWidth + 2;
+			bar.classList.toggle('is-ticking', moving);
+			pauseBtn.hidden = !moving || reduce;
+			if (moving) {
+				if (track.children.length < 2) track.insertAdjacentHTML('beforeend', group(true)); /* second copy: seamless loop */
+				/* make each copy at least as wide as the strip so no gap shows */
+				var reps = 0;
+				while (first.scrollWidth < ticker.clientWidth && reps++ < 6) {
+					first.insertAdjacentHTML('beforeend', active.map(function (it) { return '<span class="holiday-bar__item" aria-hidden="true">' + describe(it) + '</span>'; }).join(sep) + sep);
+					track.lastElementChild.innerHTML = first.innerHTML;
+				}
+				track.style.setProperty('--dur', Math.max(12, Math.round(first.scrollWidth / 55)) + 's');
+			} else if (track.children.length > 1) {
+				track.removeChild(track.lastElementChild);
+			}
+			root.style.setProperty('--hb', bar.offsetHeight + 'px');
+		};
+		layout();
+		var rt = 0;
+		window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(layout, 150); });
+
+		pauseBtn.addEventListener('click', function () {
+			var on = !bar.classList.contains('is-paused');
+			bar.classList.toggle('is-paused', on);
+			pauseBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+			pauseBtn.setAttribute('aria-label', on ? 'Play' : 'Pause');
+		});
 		bar.querySelector('.holiday-bar__x').addEventListener('click', function () {
 			try { sessionStorage.setItem(key, '1'); } catch (e) {}
-			stop();
 			bar.hidden = true;
 			root.classList.remove('has-holiday-bar');
 			root.style.removeProperty('--hb');
 		});
-		if (!many) return;
-
-		var slides = bar.querySelectorAll('.holiday-bar__slide');
-		var count = bar.querySelector('.holiday-bar__count b');
-		var cur = 0, timer = 0, paused = false, manual = false;
-		var go = function (n) {
-			slides[cur].classList.remove('is-current');
-			slides[cur].setAttribute('aria-hidden', 'true');
-			cur = (n + slides.length) % slides.length;
-			slides[cur].classList.add('is-current');
-			slides[cur].removeAttribute('aria-hidden');
-			count.textContent = cur + 1;
-		};
-		function stop() { clearInterval(timer); timer = 0; }
-		var start = function () {
-			stop();
-			if (manual || reduce) return;
-			timer = setInterval(function () { if (!paused && !document.hidden) go(cur + 1); }, 6000);
-		};
-		bar.querySelectorAll('.holiday-bar__arrow').forEach(function (b) {
-			b.addEventListener('click', function () { manual = true; stop(); go(cur + parseInt(b.getAttribute('data-dir'), 10)); });
-		});
-		bar.addEventListener('pointerenter', function () { paused = true; });
-		bar.addEventListener('pointerleave', function () { paused = false; });
-		bar.addEventListener('focusin', function () { paused = true; });
-		bar.addEventListener('focusout', function () { paused = false; });
-		/* swipe on phones */
-		var sx = null;
-		bar.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, { passive: true });
-		bar.addEventListener('touchend', function (e) {
-			if (sx === null) return;
-			var dx = e.changedTouches[0].clientX - sx;
-			sx = null;
-			if (Math.abs(dx) > 40) { manual = true; stop(); go(cur + (dx < 0 ? 1 : -1)); }
-		}, { passive: true });
-		start();
 	}
 
 	function initHolidays() {

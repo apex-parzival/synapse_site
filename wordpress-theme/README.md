@@ -51,9 +51,9 @@ There are three kinds of entry: **Closed** (all day), **Half day** and **Changed
 - **Strip under the navigation, on every page.** Each confirmed entry appears automatically 7 days
   before it starts. A closure shows its dates and when the clinic reopens, and disappears the
   moment the clinic reopens. A half day or changed hours disappears at that day's closing time.
-  When several entries fall in the same 7 days, the strip becomes a **carousel**: it moves on
-  every 6 seconds, with arrows and a "1/3" counter. It pauses while the mouse is over it, stops
-  once someone uses the arrows, and can be swiped on phones. The reopening time is worked out
+  When several entries fall in the same 7 days (or one is too long to fit, e.g. on a phone),
+  they **scroll from right to left** like a news ticker, looping continuously. It pauses while
+  the mouse is over it and has a pause button. The reopening time is worked out
   from the regular opening hours, so closed days like Sundays are skipped. Visitors can hide
   the strip with the ×.
 - **Beside the opening hours:** the next confirmed entry, and the reopening time for a closure.

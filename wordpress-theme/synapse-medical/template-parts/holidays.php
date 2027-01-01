@@ -33,8 +33,19 @@ $holidays = smc_holidays( $editing );
 		foreach ( $holidays as $h ) :
 			$hours     = trim( smc_plain_str( $h['hours'] ) );
 			$confirmed = '1' === $h['confirmed'];
+			/* the coloured label: Closed / Half day: … / Open … */
+			if ( '' === $hours || 0 === strcasecmp( $hours, 'closed' ) ) {
+				$hours_class = 'is-closed';
+				$hours_label = 'Closed';
+			} elseif ( preg_match( '/^half\b/i', $hours ) ) {
+				$hours_class = 'is-half';
+				$hours_label = $hours;
+			} else {
+				$hours_class = 'is-reduced';
+				$hours_label = ( ctype_digit( substr( $hours, 0, 1 ) ) ? 'Open ' : '' ) . $hours;
+			}
 			?>
-			<li class="hol<?php echo $confirmed ? '' : ' is-unconfirmed'; ?>" data-holiday data-start="<?php echo esc_attr( $h['start'] ); ?>" data-end="<?php echo esc_attr( $h['end'] ); ?>" data-hours-text="<?php echo esc_attr( $hours ); ?>" data-name="<?php echo esc_attr( smc_plain_str( $h['name'] ) ); ?>" data-confirmed="<?php echo $confirmed ? '1' : ''; ?>"<?php smc_item(); ?>>
+			<li class="hol<?php echo $confirmed ? '' : ' is-unconfirmed'; ?><?php echo '' === $h['end'] ? ' no-end' : ''; ?>" data-holiday data-start="<?php echo esc_attr( $h['start'] ); ?>" data-end="<?php echo esc_attr( $h['end'] ); ?>" data-hours-text="<?php echo esc_attr( $hours ); ?>" data-name="<?php echo esc_attr( smc_plain_str( $h['name'] ) ); ?>" data-confirmed="<?php echo $confirmed ? '1' : ''; ?>"<?php smc_item(); ?>>
 				<?php if ( $editing ) : ?>
 					<span hidden data-field-flag="confirmed" data-flag="<?php echo $confirmed ? '1' : ''; ?>" data-flag-label="Confirmed"></span>
 				<?php endif; ?>
@@ -46,15 +57,7 @@ $holidays = smc_holidays( $editing );
 					<?php endif; ?>
 				</span>
 				<span class="hol-name"<?php smc_f( 'name' ); ?>><?php echo smc_kses( $h['name'] ); // phpcs:ignore ?></span>
-				<?php if ( $editing ) : ?>
-					<span class="hol-hours" data-field-hours="hours" data-val="<?php echo esc_attr( $hours ); ?>"><?php echo esc_html( '' === $hours ? 'Closed' : $hours ); ?></span>
-				<?php elseif ( '' === $hours || 0 === strcasecmp( $hours, 'closed' ) ) : ?>
-					<span class="hol-hours is-closed">Closed</span>
-				<?php elseif ( preg_match( '/^half\b/i', $hours ) ) : ?>
-					<span class="hol-hours is-half"><?php echo esc_html( $hours ); ?></span>
-				<?php else : ?>
-					<span class="hol-hours is-reduced"><?php echo esc_html( ( ctype_digit( substr( $hours, 0, 1 ) ) ? 'Open ' : '' ) . $hours ); ?></span>
-				<?php endif; ?>
+				<span class="hol-hours <?php echo esc_attr( $hours_class ); ?>"<?php if ( $editing ) : ?> data-field-hours="hours" data-val="<?php echo esc_attr( $hours ); ?>"<?php endif; ?>><?php echo esc_html( $hours_label ); ?></span>
 			</li>
 		<?php endforeach; ?>
 	</ul>

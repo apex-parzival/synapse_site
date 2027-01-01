@@ -876,10 +876,8 @@ body.admin-bar .header { top: 32px; }
 	background: #fff; color: #d4622a; font-size: 18px;
 	box-shadow: 0 4px 12px rgba(180, 90, 30, .18);
 }
-.holiday-bar__text { flex: 1; margin: 0; font-size: .95rem; line-height: 1.45; }
-.holiday-bar__text strong { font-weight: 800; }
 .holiday-bar__title {
-	display: inline-block; margin-right: 8px; padding: 3px 10px; border-radius: 999px;
+	flex: none; display: inline-block; padding: 3px 10px; border-radius: 999px; white-space: nowrap;
 	background: var(--ink); color: #ffe2b8;
 	font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; vertical-align: 1px;
 }
@@ -894,23 +892,40 @@ body.admin-bar .header { top: 32px; }
 .holiday-bar__x:hover { opacity: 1; background: rgba(7, 26, 51, .08); }
 .holiday-bar__x svg, .holiday-dialog__close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 
-/* Several notices at once: a carousel. All slides share one grid cell, so the strip
-   keeps the height of the tallest one and the page doesn't jump between slides. */
-.holiday-bar__slides { flex: 1; min-width: 0; display: grid; }
-.holiday-bar__slide { grid-area: 1 / 1; align-self: center; }
-.holiday-bar--many .holiday-bar__slide {
-	opacity: 0; visibility: hidden; transform: translateY(8px);
-	transition: opacity .45s var(--ease), transform .45s var(--ease), visibility 0s linear .45s;
+/* The notices: a news ticker that scrolls right to left when there are several (or one
+   that doesn't fit). The track holds two identical copies and moves by exactly one copy,
+   so the loop is seamless. The edges fade so text slides in and out softly. */
+.holiday-bar__ticker {
+	flex: 1; min-width: 0; overflow: hidden;
+	font-size: .95rem; line-height: 1.45;
 }
-.holiday-bar--many .holiday-bar__slide.is-current { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
-.holiday-bar__nav { flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, .6); }
-.holiday-bar__arrow { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--ink); transition: background-color .2s; }
-.holiday-bar__arrow:hover { background: #fff; }
-.holiday-bar__arrow svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.holiday-bar__count { min-width: 2.6em; text-align: center; font-size: .8rem; font-weight: 700; font-variant-numeric: tabular-nums; color: rgba(7, 26, 51, .7); }
-.holiday-bar__count b { color: var(--ink); }
+.holiday-bar__track { display: flex; width: max-content; }
+.holiday-bar__group { display: inline-flex; flex: none; align-items: center; white-space: nowrap; }
+.holiday-bar__item strong { font-weight: 800; }
+.holiday-bar__sep { flex: none; width: 6px; height: 6px; margin: 0 22px; border-radius: 50%; background: #d4622a; opacity: .7; }
+.holiday-bar:not(.is-ticking) .holiday-bar__sep { display: none; }
+.holiday-bar:not(.is-ticking) .holiday-bar__group { white-space: normal; }
+.holiday-bar.is-ticking .holiday-bar__ticker {
+	-webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+	mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+}
+.holiday-bar.is-ticking .holiday-bar__track { animation: hb-ticker var(--dur, 30s) linear infinite; }
+.holiday-bar.is-ticking:hover .holiday-bar__track,
+.holiday-bar.is-ticking:focus-within .holiday-bar__track,
+.holiday-bar.is-paused .holiday-bar__track { animation-play-state: paused; }
+@keyframes hb-ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.holiday-bar__pause[hidden] { display: none; }
+.holiday-bar__pause { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: rgba(255, 255, 255, .65); color: var(--ink); transition: background-color .2s; }
+.holiday-bar__pause:hover { background: #fff; }
+.holiday-bar__pause svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.holiday-bar__pause .i-play { display: none; fill: currentColor; stroke-width: 1.5; }
+.holiday-bar.is-paused .holiday-bar__pause .i-play { display: block; }
+.holiday-bar.is-paused .holiday-bar__pause .i-pause { display: none; }
 @media (prefers-reduced-motion: reduce) {
-	.holiday-bar--many .holiday-bar__slide { transform: none; transition: none; }
+	/* no movement: the notices can be scrolled sideways instead */
+	.holiday-bar.is-ticking .holiday-bar__track { animation: none; }
+	.holiday-bar.is-ticking .holiday-bar__ticker { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+	.holiday-bar__group[aria-hidden="true"] { display: none; }
 }
 
 /* Keep the page content clear of the taller header */
@@ -957,6 +972,7 @@ body.admin-bar .header { top: 32px; }
 }
 .hol-when { grid-area: when; font-weight: 700; color: var(--ink); }
 .hol-to { margin: 0 4px; color: var(--muted); font-weight: 500; }
+.hol.no-end .hol-to, .hol.no-end .hol-date--end { display: none; } /* one-day entries: no "to" */
 .hol-name { grid-area: name; color: var(--muted); font-size: .95rem; }
 .hol-hours { grid-area: hours; align-self: center; padding: 6px 12px; border-radius: 999px; font-size: .85rem; font-weight: 700; white-space: nowrap; }
 .hol-hours.is-closed { background: #fdecea; color: #b4321f; }
@@ -984,15 +1000,14 @@ body.admin-bar .header { top: 32px; }
 @media (max-width: 600px) {
 	.holiday-bar__in { gap: 10px; padding: 9px 0; }
 	.holiday-bar__ico { display: none; }
-	.holiday-bar__text { font-size: .86rem; }
-	.holiday-bar__title { display: block; width: max-content; margin: 0 0 4px; }
 	.holiday-bar__more { padding: 7px 12px; font-size: .8rem; }
-	/* carousel on phones: notice (and close) on top, arrows and "See all" underneath */
-	.holiday-bar--many .holiday-bar__in { flex-wrap: wrap; row-gap: 6px; }
-	.holiday-bar--many .holiday-bar__slides { flex: 1 1 calc(100% - 46px); order: 1; }
-	.holiday-bar--many .holiday-bar__x { order: 2; align-self: flex-start; }
-	.holiday-bar--many .holiday-bar__nav { order: 3; }
-	.holiday-bar--many .holiday-bar__more { order: 4; margin-left: auto; }
+	/* phones: label and buttons on top, the notices underneath at full width */
+	.holiday-bar__in { flex-wrap: wrap; row-gap: 6px; }
+	.holiday-bar__title { order: 1; margin-right: auto; }
+	.holiday-bar__pause { order: 2; width: 30px; height: 30px; }
+	.holiday-bar__more { order: 3; }
+	.holiday-bar__x { order: 4; }
+	.holiday-bar__ticker { order: 5; flex: 1 1 100%; font-size: .88rem; }
 	.holiday-dialog__regular { padding-left: 26px; }
 	.hol { grid-template-columns: 1fr; grid-template-areas: "when" "name" "hours"; }
 	.hol-hours { justify-self: start; margin-top: 6px; }
