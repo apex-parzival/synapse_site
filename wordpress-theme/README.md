@@ -80,8 +80,10 @@ time, clinic time). Nothing is changed; it only shows what visitors would see th
 
 ## Gallery
 
+- **Starts with the clinic's own 14 photos** (team, exam rooms, portraits), resized for the web
+  (about 2.4 MB in total instead of ~600 MB).
 - **Home page:** a "Gallery" section above *Connect with us* shows the first 6 photos as a mosaic,
-  with a **View gallery** button. It stays hidden until the gallery has at least one photo.
+  with a **View gallery** button. It stays hidden if every photo is removed.
 - **Gallery page** (new menu tab between *About us* and *Staff login*, and in the footer menu):
   all photos in a grid, with optional captions.
 - **Tap or click any photo** to see it full screen. Use the arrows, the ← → keys or a swipe to
@@ -90,10 +92,13 @@ time, clinic time). Nothing is changed; it only shows what visitors would see th
   the slug `gallery`; its layout comes from the theme). If you ever delete it, create a page
   called *Gallery* with the slug `gallery` again.
 
-**To add photos:** Staff login → open the **Gallery** page → **Edit page** → **Add photo**, then
-**Change photo** on the new slot to pick or upload a photo. Click under a photo to type a caption
-(optional). Use the arrows on each photo to change the order (the first 6 are the ones on the
-Home page) and the bin to remove one. Press **Save changes**.
+**To add photos:** Staff login → open the **Gallery** page → **Edit page** → **Add photos**. Pick
+as many photos as you like at once (Ctrl- or Shift-click on a computer, tap several on a phone),
+or drag them in, then press **Add to gallery**. Each one gets its own slot at the end. Big camera
+photos are shrunk in the browser before they upload (longest side 2560 px, location data removed),
+so 40 MB originals are fine. Click under a photo to type a caption (optional). Use the arrows on
+each photo to change the order (the first 6 are the ones on the Home page), **Change photo** to
+swap one, and the bin to remove one. Press **Save changes**. The gallery holds up to 80 photos.
 
 ## "Save our contact" QR code
 

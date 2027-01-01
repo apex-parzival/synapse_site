@@ -35,6 +35,32 @@ add_action(
 	20
 );
 
+/*
+ * Camera photos are often 20-50 MB. In the on-page editor, the photo library shrinks
+ * them in the browser (longest side 2560 px, location data removed) before they upload,
+ * so they fit the host's upload size limit and arrive quickly.
+ */
+add_filter(
+	'plupload_default_settings',
+	function ( $s ) {
+		if ( is_admin() || ! smc_can_edit() ) {
+			return $s;
+		}
+		$s['resize'] = array(
+			'width'            => 2560,
+			'height'           => 2560,
+			'quality'          => 82,
+			'preserve_headers' => false,
+		);
+		/* the size check runs before the shrink, so let big originals through to it;
+		   the server still refuses anything that is too big after shrinking */
+		if ( isset( $s['filters'] ) && is_array( $s['filters'] ) ) {
+			$s['filters']['max_file_size'] = '200mb';
+		}
+		return $s;
+	}
+);
+
 /** Clean the HTML a contenteditable element produces before it goes through kses. */
 function smc_clean_html( $v ) {
 	$v = is_string( $v ) ? $v : '';

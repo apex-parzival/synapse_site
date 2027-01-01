@@ -27,14 +27,14 @@ if ( $editing && ! $photos ) {
 	<section class="section on-light gallery-section" aria-label="<?php echo esc_attr( smc_plain( 'gallery.title' ) ); ?>">
 		<div class="wrap">
 			<?php if ( $photos ) : ?>
-				<ul class="gallery-grid" data-gallery data-stagger="60" data-add-label="Add photo" data-allow-empty<?php smc_el( 'gallery.items' ); ?>>
+				<ul class="gallery-grid" data-gallery data-stagger="60" data-add-label="Add photos" data-bulk-add data-allow-empty<?php smc_el( 'gallery.items' ); ?>>
 					<?php
 					foreach ( $photos as $g ) :
 						$photo   = trim( (string) $g['photo'] );
 						$caption = smc_plain_str( $g['caption'] );
 						?>
 						<li class="gal-item<?php echo '' === $photo ? ' is-empty' : ''; ?>" data-reveal<?php smc_item(); ?>>
-							<a class="gal-link" href="<?php echo esc_url( smc_img( $photo ) ); ?>" data-gallery-item>
+							<a class="gal-link" href="<?php echo esc_url( smc_img( $photo ) ); ?>" data-gallery-item<?php echo '' === $caption ? ' aria-label="View photo"' : ''; ?>>
 								<img src="<?php echo esc_url( smc_img( $photo ) ); ?>" alt="<?php echo esc_attr( $caption ); ?>" loading="lazy"<?php smc_fi( 'photo', $photo ); ?>>
 							</a>
 							<?php if ( $editing ) : ?>

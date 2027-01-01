@@ -383,6 +383,36 @@
 		}
 	}
 
+	/* A new, empty card/row/slot, copied from the last one in the list. */
+	function newItem(list, soon, addBtn) {
+		var all = items(list);
+		var src = all[all.length - 1];
+		if (!src) return null;
+		var copy = src.cloneNode(true);
+		$$('.smc-ctrl', copy).forEach(function (c) { c.remove(); });
+		$$('.smc-imgbtn', copy).forEach(function (c) { c.remove(); });
+		$$('.bg', copy).forEach(function (c) { c.classList.add('is-empty'); }); /* new cards start without a photo */
+		copy.classList.remove('has-photo');
+		$$('[data-field]', copy).forEach(function (f) { f.innerHTML = ''; });
+		$$('[data-field-img]', copy).forEach(function (im) { im.src = C.placeholder; im.setAttribute('data-val', ''); im.alt = ''; im.classList.remove('is-logo'); });
+		$$('.accepting', copy).forEach(function (a) { a.classList.add('smc-empty'); });
+		$$('[data-field-date] input', copy).forEach(function (inp) { inp.value = ''; });
+		$$('[data-field-flag="confirmed"]', copy).forEach(function (f) { f.setAttribute('data-flag', '1'); });
+		copy.classList.remove('is-unconfirmed', 'is-past');
+		if (copy.classList.contains('gal-item')) copy.classList.add('is-empty'); /* a new gallery slot waits for its photo */
+		$$('[data-field-hours]', copy).forEach(function (f) { f.setAttribute('data-val', ''); makeHoursPicker(f); }); /* new entries start as "Closed" */
+		/* new cards go before the Add buttons (or straight after a top Add button) */
+		if (list.hasAttribute('data-add-top')) list.insertBefore(copy, addBtn.nextSibling);
+		else list.insertBefore(copy, list.querySelector(':scope > .smc-add'));
+		addItemControls(copy);
+		$$('[data-field-img]', copy).forEach(addImageButton);
+		setSoon(copy, soon);
+		relayout(list);
+		changedLists[list.getAttribute('data-edit-list')] = true;
+		setStatus('Unsaved changes', 'warn');
+		return copy;
+	}
+
 	function makeAddButton(list, label, soon) {
 		var add = d.createElement('button');
 		add.type = 'button';
@@ -390,35 +420,50 @@
 		add.innerHTML = svg(soon ? '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>' : '<path d="M12 5v14M5 12h14"/>') + '<span>' + label + '</span>';
 		add.addEventListener('click', function (e) {
 			e.preventDefault();
-			var all = items(list);
-			var src = all[all.length - 1];
-			if (!src) return;
-			var copy = src.cloneNode(true);
-			$$('.smc-ctrl', copy).forEach(function (c) { c.remove(); });
-			$$('.smc-imgbtn', copy).forEach(function (c) { c.remove(); });
-			$$('.bg', copy).forEach(function (c) { c.classList.add('is-empty'); }); /* new cards start without a photo */
-			copy.classList.remove('has-photo');
-			$$('[data-field]', copy).forEach(function (f) { f.innerHTML = ''; });
-			$$('[data-field-img]', copy).forEach(function (im) { im.src = C.placeholder; im.setAttribute('data-val', ''); im.alt = ''; im.classList.remove('is-logo'); });
-			$$('.accepting', copy).forEach(function (a) { a.classList.add('smc-empty'); });
-			$$('[data-field-date] input', copy).forEach(function (inp) { inp.value = ''; });
-			$$('[data-field-flag="confirmed"]', copy).forEach(function (f) { f.setAttribute('data-flag', '1'); });
-			copy.classList.remove('is-unconfirmed', 'is-past');
-			if (copy.classList.contains('gal-item')) copy.classList.add('is-empty'); /* a new gallery slot waits for its photo */
-			$$('[data-field-hours]', copy).forEach(function (f) { f.setAttribute('data-val', ''); makeHoursPicker(f); }); /* new entries start as "Closed" */
-			/* new cards go before the Add buttons (or straight after a top Add button) */
-			if (list.hasAttribute('data-add-top')) list.insertBefore(copy, add.nextSibling);
-			else list.insertBefore(copy, list.querySelector(':scope > .smc-add'));
-			addItemControls(copy);
-			$$('[data-field-img]', copy).forEach(addImageButton);
-			setSoon(copy, soon);
-			relayout(list);
-			changedLists[list.getAttribute('data-edit-list')] = true;
-			setStatus('Unsaved changes', 'warn');
+			if (list.hasAttribute('data-bulk-add')) { addPhotos(list, add); return; }
+			var copy = newItem(list, soon, add);
+			if (!copy) return;
 			var first = copy.querySelector('[data-field]');
 			if (first) { first.focus(); copy.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 		});
 		return add;
+	}
+
+	/* Bulk add (the gallery): choose one or many photos at once; each becomes a slot.
+	   An empty slot is filled first. The site keeps up to 80 per list. */
+	var LIST_MAX = 80;
+	function addPhotos(list, addBtn) {
+		pickImages(function (urls) {
+			if (!urls.length) return;
+			var room = LIST_MAX - items(list).filter(function (it) { return !it.classList.contains('is-empty'); }).length;
+			var skipped = Math.max(0, urls.length - room);
+			urls = urls.slice(0, Math.max(0, room));
+			var last = null;
+			urls.forEach(function (url) {
+				var slot = items(list).filter(function (it) { return it.classList.contains('is-empty'); })[0] || newItem(list, false, addBtn);
+				if (!slot) return;
+				var im = slot.querySelector('[data-field-img]');
+				if (im) { im.src = url; im.removeAttribute('srcset'); im.setAttribute('data-val', url); }
+				var link = slot.querySelector('.gal-link');
+				if (link) link.href = url;
+				slot.classList.remove('is-empty');
+				last = slot;
+			});
+			changedLists[list.getAttribute('data-edit-list')] = true;
+			if (skipped) setStatus(urls.length + ' added; ' + skipped + ' left out (the gallery holds up to ' + LIST_MAX + ' photos). Press Save changes.', 'err');
+			else setStatus(urls.length === 1 ? '1 photo added. Press Save changes to keep it.' : urls.length + ' photos added. Press Save changes to keep them.', 'warn');
+			if (last) last.scrollIntoView({ block: 'center', behavior: 'smooth' });
+		});
+	}
+
+	function pickImages(done) {
+		if (!window.wp || !wp.media) { setStatus('The photo library could not be opened. Reload the page and try again.', 'err'); return; }
+		var frame = wp.media({ title: 'Choose photos (you can pick several)', library: { type: 'image' }, multiple: 'add', button: { text: 'Add to gallery' } });
+		frame.on('select', function () {
+			var picked = frame.state().get('selection').toJSON();
+			done(picked.map(function (a) { var s = a.sizes || {}; return (s['1536x1536'] || s.large || s.full || a).url; }).filter(Boolean)); /* sharper for the full-screen view */
+		});
+		frame.open();
 	}
 
 	/* A generic on/off switch on a list item, e.g. "Confirmed" on a holiday. */

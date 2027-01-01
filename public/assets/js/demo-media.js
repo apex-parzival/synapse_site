@@ -48,30 +48,41 @@
 	}
 
 	window.wp = window.wp || {};
-	window.wp.media = function () {
-		var handlers = {}, picked = null;
+	window.wp.media = function (opts) {
+		var handlers = {}, picked = [];
+		var many = !!(opts && opts.multiple);
 		var frame = {
 			on: function (ev, fn) { handlers[ev] = fn; return frame; },
 			state: function () {
-				return { get: function () { return { first: function () { return { toJSON: function () { return { url: picked, sizes: {} }; } }; } }; } };
+				return { get: function () { return {
+					first: function () { return { toJSON: function () { return { url: picked[0], sizes: {} }; } }; },
+					toJSON: function () { return picked.map(function (u) { return { url: u, sizes: {} }; }); }
+				}; } };
 			},
 			open: function () {
 				var input = document.createElement('input');
 				input.type = 'file';
 				input.accept = 'image/jpeg,image/png,image/webp,image/gif,image/avif';
+				if (many) input.multiple = true;
 				input.addEventListener('change', function () {
-					var file = input.files && input.files[0];
-					if (!file) return;
-					toast('Uploading photo…');
-					shrink(file).then(upload).then(function (res) {
-						if (res && res.success) {
-							picked = res.data.url;
-							toast('Photo added. Press "Save changes" to keep it.');
-							if (handlers.select) handlers.select();
-						} else {
-							toast((res && res.data && res.data.message) || 'Could not upload the photo.', true);
-						}
-					}).catch(function () { toast('Could not upload the photo. Check your connection.', true); });
+					var files = Array.prototype.slice.call(input.files || []);
+					if (!files.length) return;
+					picked = [];
+					var failed = 0, lastErr = '';
+					/* one at a time, so a slow phone connection isn't flooded */
+					files.reduce(function (p, file, i) {
+						return p.then(function () {
+							toast(files.length > 1 ? 'Uploading photo ' + (i + 1) + ' of ' + files.length + '…' : 'Uploading photo…');
+							return shrink(file).then(upload).then(function (res) {
+								if (res && res.success) picked.push(res.data.url);
+								else { failed++; lastErr = (res && res.data && res.data.message) || 'Could not upload the photo.'; }
+							}).catch(function () { failed++; lastErr = 'Could not upload the photo. Check your connection.'; });
+						});
+					}, Promise.resolve()).then(function () {
+						if (picked.length && handlers.select) handlers.select();
+						if (failed) toast((files.length > 1 ? failed + ' of ' + files.length + ' photos could not be uploaded. ' : '') + lastErr, true);
+						else toast((picked.length > 1 ? picked.length + ' photos added.' : 'Photo added.') + ' Press "Save changes" to keep ' + (picked.length > 1 ? 'them.' : 'it.'));
+					});
 				});
 				input.click();
 				return frame;

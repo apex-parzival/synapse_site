@@ -194,7 +194,23 @@ function smc_schema() {
 		'gallery.empty'        => $text( 'Photos coming soon.' ),
 		'gallery.items'        => $list(
 			array( 'photo' => 'image', 'caption' => 'text' ),
-			array()
+			/* the clinic's own photos (team, clinic rooms, staff); first 6 = the Home mosaic */
+			array(
+				array( 'photo' => 'img/gallery-01.jpg', 'caption' => '' ),
+				array( 'photo' => 'img/gallery-02.jpg', 'caption' => '' ),
+				array( 'photo' => 'img/gallery-03.jpg', 'caption' => '' ),
+				array( 'photo' => 'img/gallery-04.jpg', 'caption' => '' ),
+				array( 'photo' => 'img/gallery-05.jpg', 'caption' => '' ),
+				array( 'photo' => 'img/gallery-06.jpg', 'caption' => '' ),
+				array( 'photo' => 'img/gallery-07.jpg', 'caption' => '' ),
+				array( 'photo' => 'img/gallery-08.jpg', 'caption' => '' ),
+				array( 'photo' => 'img/gallery-09.jpg', 'caption' => '' ),
+				array( 'photo' => 'img/gallery-10.jpg', 'caption' => '' ),
+				array( 'photo' => 'img/gallery-11.jpg', 'caption' => '' ),
+				array( 'photo' => 'img/gallery-12.jpg', 'caption' => '' ),
+				array( 'photo' => 'img/gallery-13.jpg', 'caption' => '' ),
+				array( 'photo' => 'img/gallery-14.jpg', 'caption' => '' ),
+			)
 		),
 
 		/* Footer */

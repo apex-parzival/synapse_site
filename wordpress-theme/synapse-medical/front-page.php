@@ -164,7 +164,7 @@ $about    = smc_about_url();
 				<ul class="gallery-mosaic gallery-mosaic--n<?php echo (int) count( $shown ); ?>" data-gallery data-stagger="80">
 					<?php foreach ( $shown as $g ) : ?>
 						<li class="gal-item" data-reveal>
-							<a class="gal-link" href="<?php echo esc_url( smc_img( $g['photo'] ) ); ?>" data-gallery-item>
+							<a class="gal-link" href="<?php echo esc_url( smc_img( $g['photo'] ) ); ?>" data-gallery-item<?php echo '' === smc_plain_str( $g['caption'] ) ? ' aria-label="View photo"' : ''; ?>>
 								<img src="<?php echo esc_url( smc_img( $g['photo'] ) ); ?>" alt="<?php echo esc_attr( smc_plain_str( $g['caption'] ) ); ?>" loading="lazy">
 							</a>
 						</li>
