@@ -52,7 +52,7 @@ Send the client the `….vercel.app` link along with the username and password.
 A banner under the navigation appears 7 days before each confirmed closure and disappears
 when the clinic reopens. The footer's **Holiday hours** link shows the full list.
 A test closure is set for **Saturday, December 5, 2026**. To see how any date looks, add
-`?smc-now=2026-12-05T10:00` to a page address. Staff edit the list with **Edit page → Holiday hours**.
+`?smc-now=2027-02-15T10:00` to a page address. Staff edit the list with **Edit page → Holiday hours**.
 Full details are in `wordpress-theme/README.md`.
 
 ---

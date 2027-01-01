@@ -164,7 +164,6 @@ function smc_schema() {
 				array( 'name' => 'Labour Day', 'start' => '2026-09-07', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
 				array( 'name' => 'Thanksgiving Day', 'start' => '2026-10-12', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
 				array( 'name' => 'Remembrance Day', 'start' => '2026-11-11', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
-				array( 'name' => 'National holiday', 'start' => '2026-12-05', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
 				array( 'name' => 'Christmas Day', 'start' => '2026-12-25', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
 				array( 'name' => 'New Year’s Day', 'start' => '2027-01-01', 'end' => '', 'hours' => '', 'confirmed' => '1' ),
 				array( 'name' => 'Alberta Family Day', 'start' => '2027-02-15', 'end' => '', 'hours' => '', 'confirmed' => '1' ),

@@ -169,7 +169,7 @@
 	   - past entries are hidden from the list;
 	   - the line beside the opening hours shows the next closure and the reopening time;
 	   - the footer link opens the full list.
-	   Times are the clinic's (Calgary). Add ?smc-now=2026-12-05T10:00 to a page address
+	   Times are the clinic's (Calgary). Add ?smc-now=2027-02-15T10:00 to a page address
 	   to preview how it looks at another date and time.
 	   ====================================================================== */
 	var LONG_DAY = null;

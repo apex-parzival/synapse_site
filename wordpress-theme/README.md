@@ -63,8 +63,7 @@ There are three kinds of entry: **Closed** (all day), **Half day** and **Changed
   "Closed today". On a half day or changed-hours day it shows that day's hours, for example
   "Half day today: 8:30 AM to 12:30 PM".
 
-The list comes pre-loaded with the Alberta general holidays for 2026–2028 and a test closure
-on **Saturday, December 5, 2026 ("National holiday")**. Delete the test entry when you're done.
+The list comes pre-loaded with the Alberta general holidays for 2026–2028.
 
 **To add or change one:** Staff login → **Edit page** → **Holiday hours** (in the bottom bar) →
 **Add holiday, half day or changed hours** (at the top of the list). For each entry:
@@ -75,7 +74,7 @@ on **Saturday, December 5, 2026 ("National holiday")**. Delete the test entry wh
 - Only entries with **Confirmed** switched on are shown to visitors.
 - Press **Save changes** at the bottom of the list.
 
-**To preview another date,** add `?smc-now=2026-12-05T10:00` to any page address (any date and
+**To preview another date,** add `?smc-now=2027-02-15T10:00` to any page address (any date and
 time, clinic time). Nothing is changed; it only shows what visitors would see then.
 
 ## Gallery
