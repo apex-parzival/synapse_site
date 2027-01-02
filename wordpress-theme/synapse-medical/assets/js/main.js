@@ -245,7 +245,7 @@
 					first.insertAdjacentHTML('beforeend', active.map(function (it) { return '<span class="holiday-bar__item" aria-hidden="true">' + describe(it) + '</span>'; }).join(sep) + sep);
 					track.lastElementChild.innerHTML = first.innerHTML;
 				}
-				track.style.setProperty('--dur', Math.max(12, Math.round(first.scrollWidth / 55)) + 's');
+				track.style.setProperty('--dur', Math.max(16, Math.round(first.scrollWidth / 40)) + 's');
 			} else if (track.children.length > 1) {
 				track.removeChild(track.lastElementChild);
 			}
